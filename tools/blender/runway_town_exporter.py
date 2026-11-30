@@ -73,18 +73,24 @@ RULES = {
 }
 # Skyline buildings are tall and seen from far away: their own size limits.
 SKYLINE_RULE = {"height": (8.0, 120.0), "width": 30.0}
+# Town places you walk into (the supermarket) are bigger than a shop.
+PLACE_RULE = {"height": (3.0, 12.0), "width": 26.0}
+# Shop products sit on shelves by the dozen: small and light.
+PRODUCT_RULE = {"height": (0.05, 1.2), "width": 1.2, "tris": 150}
 PERSON_PARTS = ["head", "body", "arm_L", "arm_R", "leg_L", "leg_R"]
 MARKERS = ["door", "sign", "counter", "queue_start", "stock_spot", "seat_1", "seat_2"]
 # Interior markers: numbered slots the game fills to match the numbers, and stations the player walks to.
 MARKER_RE = re.compile(r"^(door|sign|counter|queue_start|stock_spot|returns_spot|client_seat|"
-                       r"(seat|table|staff|desk|shelf|bench|rack|support|equip|stock)_\d+|station_[a-z]+)$")
+                       r"(seat|table|staff|desk|shelf|bench|rack|support|equip|stock|checkout|selfcheck|aisle|parking)_\d+|"
+                       r"station_[a-z]+|trolley_spot|basket|entrance)$")
 INTERIOR_MARKERS = ["table_1", "staff_1", "desk_1", "shelf_1", "bench_1", "rack_1", "support_1", "equip_1",
                     "stock_1", "client_seat", "returns_spot", "station_price", "station_staff", "station_stock",
                     "station_marketing", "station_clients", "station_desk"]
 
 BUSINESSES = [("cafe", "Café"), ("saas", "Software company"), ("shop", "Online store"),
               ("agency", "Design agency"), ("idea", "Your own idea")]
-STAFF = [("staff:" + k, "Staff: " + n, "Works inside this business") for k, n in BUSINESSES if k != "idea"]
+STAFF = [("staff:" + k, "Staff: " + n, "Works inside this business") for k, n in BUSINESSES if k != "idea"] + \
+        [("staff:supermarket", "Staff: supermarket", "Cashier and shelf stacker in the supermarket")]
 ROLES = {
     "person": [("avatar", "Avatar (player)", "The player character"),
                ("townsperson", "Townsperson", "Walkers and customers; several files make variants")] + STAFF,
@@ -93,14 +99,17 @@ ROLES = {
               + [("kiosk", "Newspaper stand", ""), ("bank", "Bank", ""), ("library", "Library", ""),
                  ("investors", "Investors' tower", ""), ("house", "House", "Six houses; recoloured with swap_wall and swap_roof"),
                  ("filler", "Neighbour building (named by file)", "Fills the town's spare plots; exported as filler:<file name>"),
-                 ("skyline", "Skyline building (named by file)", "Distant background block beyond the outer roads; exported as skyline:<file name>")],
+                 ("skyline", "Skyline building (named by file)", "Distant background block beyond the outer roads; exported as skyline:<file name>"),
+                 ("place", "Town place you enter (named by file)", "The supermarket and later places; exported as place:<file name>")],
     "vehicle": [("vehicle", "Vehicle (named by file)", "Drives the roads; exported as vehicle:<file name>")],
     "prop": [("tree", "Tree", "Leaves use swap_leaves for seasons"), ("bench", "Bench", ""),
              ("crate", "Crate", "Stock crates for the online store"),
              ("furniture", "Furniture (named by file)", "Interior furniture; exported as furniture:<file name>"),
              ("street", "Street piece (named by file)", "Lamps, bins, bus stop, road tiles; exported as street:<file name>"),
-             ("extra", "People extra (named by file)", "Dog, umbrella, shopping bag, coffee cup; exported as extra:<file name>")],
-    "interior": [("interior:" + k, "Interior: " + n, "The room you walk into") for k, n in BUSINESSES],
+             ("extra", "People extra (named by file)", "Dog, umbrella, shopping bag, coffee cup, trolley; exported as extra:<file name>"),
+             ("product", "Shop product (named by file)", "Goods on the supermarket shelves; exported as product:<file name>")],
+    "interior": [("interior:" + k, "Interior: " + n, "The room you walk into") for k, n in BUSINESSES]
+              + [("interior-place", "Interior: town place (named by file)", "Inside a town place; supermarket-interior is exported as interior:supermarket")],
 }
 TYPES = [("person", "Person", "A character, 2 m tall"), ("prop", "Prop", "Tree, bench, crate"),
          ("building", "Building", "A building exterior"), ("interior", "Interior", "A shop interior"),
@@ -122,7 +131,9 @@ def hex_to_linear(hx):
 
 def full_role(role, name):
     """Furniture and street pieces are identified by file name, e.g. furniture:cafe-table, street:bin."""
-    return role + ":" + name if role in ("furniture", "street", "vehicle", "filler", "skyline", "extra") else role
+    if role == "interior-place":
+        return "interior:" + re.sub(r"-interior$", "", name)
+    return role + ":" + name if role in ("furniture", "street", "vehicle", "filler", "skyline", "extra", "place", "product") else role
 
 
 def default_name(role):
@@ -138,6 +149,12 @@ def default_name(role):
         return "skyline-tower"
     if role == "extra":
         return "dog"
+    if role == "place":
+        return "supermarket"
+    if role == "interior-place":
+        return "supermarket-interior"
+    if role == "product":
+        return "coffee-beans"
     base = role.replace(":", "-")
     if role.startswith("business:"):
         base = role.split(":")[1] + "-exterior"
@@ -286,6 +303,10 @@ def check_objects(context, objs, mtype, role, name):
     R = dict(RULES[mtype])
     if role == "skyline":
         R.update(SKYLINE_RULE)
+    if role in ("place", "interior-place"):
+        R.update(PLACE_RULE)
+    if role == "product":
+        R.update(PRODUCT_RULE)
     lines = []
     ok = lambda t: lines.append(("ok", t))
     warn = lambda t: lines.append(("warn", t))
@@ -471,6 +492,8 @@ def check_objects(context, objs, mtype, role, name):
         if legs and len(legs) < 4:
             warn("A dog needs all four legs: leg_FL, leg_FR, leg_RL, leg_RR (origins at the hips).")
         info("Hand-held props: put the origin at the grip, where the hand holds it.")
+    if role == "product" and "swap_paint" not in mats:
+        info("No swap_paint material: the game uses it to colour each brand's packaging differently.")
     if role == "tree" and "swap_leaves" not in mats:
         warn("No swap_leaves material, so the leaves will not change with the seasons.")
     if mtype == "interior":
