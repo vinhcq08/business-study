@@ -3169,7 +3169,7 @@ function initWorld(){
   targets.push({id:'investor', name:'the investors’ tower', door:inv.door, r:3});
   // Houses and trees
   [[-36, -26, 0xFFF1D6, 0xE74C3C], [-24, -26, 0xBFE6FF, 0x3A86FF], [25, 26, 0xFFE8A3, 0x9B59B6], [35, 26, 0xD9F2D0, 0xFF6B5A]].forEach(([x, z, c, r], i) =>
-    makeBuilding({x, z, w:6, d:6, h:4, color:c, roofColor:r, roof:'gable', face: z > 0 ? 'n' : 's', sign:['Home','Flats','Home','Workshop'][i], role:'house', variant:i, tint:{wall:c, roof:r}}));
+    makeBuilding({x, z, w:6, d:6, h:4, color:c, roofColor:r, roof:'gable', face: z > 0 ? 'n' : 's', sign:['Home','Flats','Home','Workshop'][i], role:'house', variant:i}));   // the model keeps its own Blender colours
   makeFillers();
   [[-8, -8], [8, -8], [-8, 8], [8, 8], [-30, -26], [30, 26], [-25, -8], [-25, 8], [25, -8], [25, 8], [-7.5, 24], [7.5, 24], [21.8, -24], [-22, 24], [-38, 24], [-8, -24], [8, -24]]
     .forEach(([x, z], i) => makeTree(x, z, i < 4 ? 0.8 : 1 + (i % 3)*0.15));
@@ -3729,7 +3729,7 @@ const FILLER_NAMES = ['Corner Shop', 'Bakery', 'Books', 'Flowers', 'Barber', 'De
 function makeFillers(){
   FILLER_SLOTS.forEach(([x, z, face], i) => {
     const [c, r] = FILLER_LOOK[i % FILLER_LOOK.length], h = [7.5, 10.5, 13.5, 9, 12.5, 7.5, 11, 15][i % 8];
-    const slot = makeBuilding({x, z, w:9, d:8, h, color:c, roofColor:r, face, window:0xBFE6FF, sign:[FILLER_NAMES[i % FILLER_NAMES.length]], role:'filler', variant:(i*3) % 8, tint:{wall:c, roof:r}, noSign:true});
+    const slot = makeBuilding({x, z, w:9, d:8, h, color:c, roofColor:r, face, window:0xBFE6FF, sign:[FILLER_NAMES[i % FILLER_NAMES.length]], role:'filler', variant:(i*3) % 8, noSign:true});   // the model keeps its own Blender colours
     slot.signFor = m => [FILLER_SIGN[fileId(m)] || FILLER_NAMES[i % FILLER_NAMES.length]]; slot.fillerIndex = i;
     if (i === PARK_SLOT) slot.parkPlot = true; else DOORS.push(slot.door);
   });
