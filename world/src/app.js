@@ -1888,11 +1888,10 @@ function placeSkylineModels(){
   if (skyModels) scene.remove(skyModels);
   skyModels = new THREE.Group(); scene.add(skyModels); if (skyline) skyline.visible = false;
   let seed = 11; const R = () => (seed = (seed*16807) % 2147483647)/2147483647;
-  const cols = [0xBFD8EE, 0xD6E4F0, 0xC9D6E8, 0xE3D9EE, 0xD9E8DA, 0xEADFCF, 0xFFF1D6, 0xCFE3F5];
   for (let i = 0; i < 48; i++){
     const side = i % 4, k = i >> 2, along = -100 + k*(200/11) + (R() - 0.5)*6, out = 68 + R()*34;
     const x = side < 2 ? along : (side === 2 ? -out : out), z = side < 2 ? (side === 0 ? -out : out) : along;
-    const m = list[(i*5 + k) % list.length], o = cloneModel(m, {wall:cols[(i*3) % cols.length]});
+    const m = list[(i*5 + k) % list.length], o = cloneModel(m, null);   // keeps its Blender colours
     o.position.set(x, 0, z); o.rotation.y = quarter(Math.atan2(-x, -z)); o.scale.setScalar(0.85 + R()*0.35);
     o.traverse(q => { if (q.isMesh){ q.castShadow = false; q.receiveShadow = false; } });
     skyModels.add(o);
