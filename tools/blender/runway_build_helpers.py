@@ -35,7 +35,7 @@ def new_model(name):
     return col
 
 # ---------- Runway add-on: check + export ----------
-def rt_export(mtype, role, name, models_dir):
+def rt_export(mtype, role, name, models_dir, allow_height=False):
     """Select the model's collection, run the add-on's Check model and Export to game. Returns (errors, warnings)."""
     ctx = bpy.context
     st = ctx.scene.rt_settings
@@ -69,11 +69,19 @@ def rt_export(mtype, role, name, models_dir):
     for lv, t in rep:
         if lv in ('error', 'warn'):
             print('   ', lv.upper(), t)
-    if errs:
+    real = [e for e in errs if not re.match(r'^\d+ problems? to fix', e)]       # skip the summary line
+    allowed = [e for e in real if allow_height and e.startswith('Height ')]
+    if len(allowed) != len(real):
         print('   NOT EXPORTED:', name)
         return errs, warns
-    with ctx.temp_override(**ov):
-        bpy.ops.runway.export()
+    st.export_anyway = bool(allowed)   # only ever for the building height rule (skyline, logged in REVIEW.md)
+    try:
+        with ctx.temp_override(**ov):
+            bpy.ops.runway.export()
+    finally:
+        # the add-on's export removes and rebuilds rt_settings, so `st` is stale here: fetch it again
+        # (writing through the old reference crashes Blender)
+        bpy.context.scene.rt_settings.export_anyway = False
     rep =[(l.level, l.text) for l in ctx.window_manager.rt_report]
     print('   ', next((t for lv, t in rep if t.startswith('Exported')), 'export: no message'))
     return errs, warns
@@ -135,6 +143,8 @@ def review_shots(name, kind, out_dir):
         elev, azim, dist = 40, 180, 15                    # behind the player
     elif kind == 'interior':
         elev, azim, dist = 55, 0, max(15, r / math.sin(vfov / 2) * 1.02)
+    elif kind in ('product', 'held'):                     # small goods: same angle, framed close
+        elev, azim, dist = 40, 12, r / math.sin(vfov / 2) * 1.15
     else:
         elev, azim, dist = 40, 12, max(15, r / math.sin(vfov / 2) * 1.05)
     aim(elev, azim, dist)
@@ -168,6 +178,112 @@ def Ico(center, radius, mat, sub=1, scale=(1, 1, 1)):
 def Mesh(verts, faces, mat, bv=None):
     """Free-form closed mesh (e.g. a pyramid)."""
     return dict(k='mesh', v=verts, f=faces, mat=mat, bv=bv)
+
+def Rod(p0, p1, w, mat):
+    """Square bar of width w from point p0 to point p1 (struts, poles, crane jibs)."""
+    a, b = Vector(p0), Vector(p1)
+    d = (b - a).normalized()
+    u = d.cross(Vector((0, 0, 1)) if abs(d.z) < 0.9 else Vector((1, 0, 0))).normalized() * (w / 2)
+    v = d.cross(u).normalized() * (w / 2)
+    vs = [tuple(p + su * u + sv * v) for p in (a, b) for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    return Mesh(vs, [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], mat)
+
+def gable(x0, x1, y0, y1, ze, zr, over=0.35, t=0.22, mat='swap_roof', fill='swap_wall', side_over=None):
+    """Pitched roof with its ridge along X: wall-coloured gable ends (x0..x1) and a thick roof slab that overhangs
+    the eaves by `over` and the gable ends by `side_over`. Walls are y0..y1 with eaves at ze, ridge at zr."""
+    so = over if side_over is None else side_over
+    ym = (y0 + y1) / 2
+    k = (zr - ze) / (ym - y0)                       # rise per metre
+    ya, yb = y0 - over, y1 + over
+    za, zb = ze - over * k, ze - over * k
+    return [P([(y0, ze), (y1, ze), (ym, zr)], 'x', x0 + 0.01, x1 - 0.01, fill),
+            P([(ya, za), (ym, zr), (yb, zb), (yb, zb + t), (ym, zr + t * 1.3), (ya, za + t)], 'x', x0 - so, x1 + so, mat)]
+
+def roof_z(y, y0, y1, ze, zr):
+    """Height of a gable() roof's underside above wall line y (front slope if y < middle)."""
+    ym = (y0 + y1) / 2
+    return ze + (zr - ze) * (1 - abs(y - ym) / (ym - y0))
+
+def arch_pts(x0, x1, z0, zs, n=6):
+    """Outline of a round-topped opening: straight sides from z0 to zs, then a half circle (n segments)."""
+    r = (x1 - x0) / 2; xc = (x0 + x1) / 2
+    return [(x0, z0), (x1, z0)] + [(xc + r * math.cos(math.pi * i / n), zs + r * math.sin(math.pi * i / n)) for i in range(n + 1)]
+
+def band(x0, x1, y, z0, z1, n, pier='swap_wall', glass='pal_glass', trim='pal_white', pw=0.22, sill=True):
+    """A cheap row of n windows on a wall facing -Y at y: one glass strip set back behind n+1 wall-coloured piers
+    that stand 12 cm proud, a projecting sill and a lintel. Reads as recessed windows for few triangles."""
+    ps = [B((x0, y - 0.03, z0), (x1, y + 0.01, z1), glass, None)]
+    for i in range(n + 1):
+        px = x0 + (x1 - x0) * i / n
+        ps.append(B((px - pw / 2, y - 0.12, z0), (px + pw / 2, y, z1), pier, None))
+    if sill:
+        ps.append(B((x0 - pw / 2 - 0.05, y - 0.2, z0 - 0.1), (x1 + pw / 2 + 0.05, y, z0), trim, 'all'))
+    ps.append(B((x0 - pw / 2, y - 0.14, z1), (x1 + pw / 2, y, z1 + 0.14), trim, None))
+    return ps
+
+def parapet(x0, x1, y0, y1, z, h=0.6, t=0.25, wall='swap_wall', cap='swap_roof'):
+    """Roof parapet on a flat roof at height z: four low walls with a coping that overhangs 5 cm."""
+    ps = [B((x0, y0, z), (x1, y0 + t, z + h), wall, None), B((x0, y1 - t, z), (x1, y1, z + h), wall, None),
+          B((x0, y0 + t, z), (x0 + t, y1 - t, z + h), wall, None), B((x1 - t, y0 + t, z), (x1, y1 - t, z + h), wall, None)]
+    c = 0.05
+    ps += [B((x0 - c, y0 - c, z + h), (x1 + c, y0 + t + c, z + h + 0.12), cap, 'all'),
+           B((x0 - c, y1 - t - c, z + h), (x1 + c, y1 + c, z + h + 0.12), cap, 'all'),
+           B((x0 - c, y0 + t + c, z + h), (x0 + t + c, y1 - t - c, z + h + 0.12), cap, None),
+           B((x1 - t - c, y0 + t + c, z + h), (x1 + c, y1 - t - c, z + h + 0.12), cap, None)]
+    return ps
+
+def awning(x0, x1, y, zt, d=1.2, drop=0.5, n=8, mats=('swap_roof', 'pal_white'), val=0.25):
+    """Striped shop awning on a -Y wall at y: n stripes from x0 to x1, sloping down d metres out with a valance."""
+    prof = [(y, zt), (y - d, zt - drop), (y - d, zt - drop - val), (y - d + 0.06, zt - drop - val),
+            (y - d + 0.06, zt - drop - 0.1), (y, zt - 0.12)]
+    return [P(prof, 'x', x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n, mats[i % len(mats)]) for i in range(n)]
+
+# ---------- vehicles (front faces -Y; the brief calls +X the right side) ----------
+def wheel(name, x, y, r, w=0.26, tyre='pal_night', hub='pal_white'):
+    """A wheel object named wheel_*, origin at its axle so the game can spin it about X."""
+    x0, x1 = (x - w / 2, x + w / 2)
+    hx = x1 if x > 0 else x0                    # hub cap on the outer face
+    hs = (hx, hx + 0.02) if x > 0 else (hx - 0.02, hx)
+    return obj(name, [Cy('x', (y, r), r, x0, x1, tyre, n=8), Cy('x', (y, r), r * 0.5, hs[0], hs[1], hub, n=8)],
+               origin=(x, y, r))
+
+def car_lights(L, W, zl, zt, front=True, back=True, glow='pal_glow', tail='pal_brick_red', w=0.32, h=0.16):
+    """Headlights on the front (-Y) and tail lights on the back (+Y), near each side."""
+    ps = []
+    for sg in (-1, 1):
+        x0, x1 = sorted((sg * (W / 2 - 0.1), sg * (W / 2 - 0.1 - w)))
+        if front:
+            ps.append(B((x0, -L / 2 - 0.03, zl), (x1, -L / 2 + 0.02, zl + h), glow, None))
+        if back:
+            ps.append(B((x0, L / 2 - 0.02, zt), (x1, L / 2 + 0.03, zt + h), tail, None))
+    return ps
+
+def cabin(W, prof, paint, glass='pal_glass', inset=0.08, pillar_y=None):
+    """Car cabin: a painted prism with the side profile `prof` (y, z points), wrapped by a slightly wider glass
+    prism shrunk 8 cm from the roof and sills (side windows, windscreen and rear screen) and an optional B-pillar."""
+    zs = [z for _, z in prof]; z0, z1 = min(zs), max(zs)
+    top = [y for y, z in prof if abs(z - z1) < 1e-6]
+    ps = [P(prof, 'x', -W / 2 + 0.06, W / 2 - 0.06, glass),                                        # glass all round
+          B((-W / 2 + 0.03, min(top) - 0.04, z1 - inset), (W / 2 - 0.03, max(top) + 0.04, z1 + 0.05), paint, 'all')]  # roof
+    if pillar_y is not None:
+        ps.append(B((-W / 2 + 0.03, pillar_y - 0.07, z0), (W / 2 - 0.03, pillar_y + 0.07, z1 - 0.02), paint, None))
+    return ps
+
+def pendants(points, ceiling_z, drop=0.7, name='lamps'):
+    """Interior pendant lamps (round 4, bar 6): a cord, a dark shade and a pal_glow bulb under each point.
+    Kept as one object below the ceiling, so it stays when the game hides 'ceiling'."""
+    ps = []
+    for x, y in points:
+        zb = ceiling_z - drop
+        ps += [B((x - 0.015, y - 0.015, zb + 0.25), (x + 0.015, y + 0.015, ceiling_z), 'pal_night', None),
+               P([(x - 0.3, zb + 0.05), (x + 0.3, zb + 0.05), (x + 0.12, zb + 0.28), (x - 0.12, zb + 0.28)], 'y', y - 0.3, y + 0.3, 'pal_night'),
+               B((x - 0.14, y - 0.14, zb - 0.02), (x + 0.14, y + 0.14, zb + 0.05), 'pal_glow', None)]
+    return obj(name, ps)
+
+def lamp(x, y, z, glow='pal_glow', body='pal_night'):
+    """Small wall lamp on a -Y facing wall at y, bulb bottom at z."""
+    return [B((x - 0.1, y - 0.12, z + 0.12), (x + 0.1, y, z + 0.4), body, 'all'),
+            B((x - 0.07, y - 0.1, z), (x + 0.07, y - 0.02, z + 0.12), glow, None)]
 
 def lift(parts, dz):
     """Move parts up by dz (e.g. a door standing on a podium)."""
@@ -274,10 +390,41 @@ def marker(name, loc, parent=None):
         e.location = loc
     return e
 
-def sign_board(lo, hi, mat='pal_white'):
-    """Plain name board (one palette colour) as its own mesh, with the 'sign' marker at the centre of its front face."""
-    obj('sign_board', [B(lo, hi, mat, None)])
-    marker('sign', ((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2))
+def sign_board(lo, hi, mat='pal_white', frame='pal_night', mount='lightbox', depth=0.25, t=0.14, wall=None, lamps=False):
+    """A real sign (model-tasks-4 section 3). lo/hi x and z give the plain face; the wall is at y = wall (default hi[1]).
+    - sign_board: one flat, plain panel (the game paints the name on it), recessed 2 cm into the frame;
+    - sign_frame: a bevelled frame `depth` deep and `t` wide in the business colour, with bolt heads in the corners,
+      plus either a pal_glow lightbox edge ('lightbox') or two dark wall brackets ('brackets');
+    - the 'sign' marker at the centre of the panel's front face."""
+    x0, x1, z0, z1 = lo[0], hi[0], lo[2], hi[2]
+    yw = hi[1] if wall is None else wall
+    yf = yw - depth                    # front of the frame
+    yp = yf + 0.02                     # face of the panel, 2 cm in
+    obj('sign_board', [B((x0, yp, z0), (x1, yp + 0.04, z1), mat, None)])
+    fr = [B((x0 - t, yf, z1), (x1 + t, yw, z1 + t), frame, 'all'),
+          B((x0 - t, yf, z0 - t), (x1 + t, yw, z0), frame, 'all'),
+          B((x0 - t, yf, z0), (x0, yw, z1), frame, 'all'),
+          B((x1, yf, z0), (x1 + t, yw, z1), frame, 'all'),
+          B((x0, yp + 0.04, z0), (x1, yw, z1), frame, None)]                     # back plate behind the panel
+    for bx in (x0 - t / 2, x1 + t / 2):                                          # bolt heads on the frame face
+        for bz in (z0 - t / 2, z1 + t / 2):
+            fr.append(B((bx - 0.03, yf - 0.025, bz - 0.03), (bx + 0.03, yf, bz + 0.03), 'pal_night', None))
+    if mount == 'lightbox':            # a glowing band all round, between the frame and the wall
+        g = 0.06
+        fr.append(B((x0 - t - g, yf + 0.1, z0 - t - g), (x1 + t + g, yw, z1 + t + g), 'pal_glow', None))
+    elif mount == 'brackets':          # two dark L brackets holding the top of the frame to the wall
+        for bx in (x0 + (x1 - x0) * 0.2, x1 - (x1 - x0) * 0.2):
+            fr += [B((bx - 0.04, yf + 0.04, z1 + t), (bx + 0.04, yw, z1 + t + 0.08), 'pal_night', None),
+                   B((bx - 0.04, yw - 0.06, z1 + t), (bx + 0.04, yw, z1 + t + 0.3), 'pal_night', None)]
+    if lamps:                          # two gooseneck lamps that light the face at night
+        for bx in (x0 + (x1 - x0) * 0.25, x1 - (x1 - x0) * 0.25):
+            zt = z1 + t + 0.32
+            fr += [B((bx - 0.03, yw - 0.05, z1 + t + 0.05), (bx + 0.03, yw, zt), 'pal_night', None),
+                   B((bx - 0.03, yf - 0.3, zt - 0.06), (bx + 0.03, yw, zt), 'pal_night', None),
+                   B((bx - 0.12, yf - 0.42, zt - 0.16), (bx + 0.12, yf - 0.18, zt - 0.04), 'pal_night', 'all'),
+                   B((bx - 0.1, yf - 0.4, zt - 0.2), (bx + 0.1, yf - 0.2, zt - 0.16), 'pal_glow', None)]
+    obj('sign_frame', fr)
+    marker('sign', ((x0 + x1) / 2, yp, (z0 + z1) / 2))
 
 def col_body(lo, hi):
     bm = bmesh.new()
@@ -322,7 +469,7 @@ def rot(parts, deg, pivot=(0, 0, 0)):
     return parts
 
 # ---------- checks ----------
-LIMITS = {'person': (300, 6), 'prop': (500, 4), 'building': (2000, 8), 'interior': (5000, 12)}
+LIMITS = {'person': (300, 6), 'prop': (500, 4), 'building': (2000, 8), 'interior': (5000, 12), 'vehicle': (800, 6)}
 
 def check(kind, need_markers=()):
     col = MODEL['col']
