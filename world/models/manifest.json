@@ -14,7 +14,7 @@
       "file": "buildings/bank.glb",
       "role": "bank",
       "type": "building",
-      "tris": 1708,
+      "tris": 1696,
       "updated": "2026-11-27"
     },
     {
@@ -30,7 +30,7 @@
       "file": "buildings/agency-exterior.glb",
       "role": "business:agency",
       "type": "building",
-      "tris": 1168,
+      "tris": 1156,
       "updated": "2026-11-27"
     },
     {
@@ -38,7 +38,7 @@
       "file": "buildings/cafe-exterior.glb",
       "role": "business:cafe",
       "type": "building",
-      "tris": 1438,
+      "tris": 1426,
       "updated": "2026-11-27"
     },
     {
@@ -46,7 +46,7 @@
       "file": "buildings/idea-exterior.glb",
       "role": "business:idea",
       "type": "building",
-      "tris": 1304,
+      "tris": 1292,
       "updated": "2026-11-27"
     },
     {
@@ -54,7 +54,7 @@
       "file": "buildings/saas-exterior.glb",
       "role": "business:saas",
       "type": "building",
-      "tris": 1336,
+      "tris": 1324,
       "updated": "2026-11-27"
     },
     {
@@ -62,7 +62,7 @@
       "file": "buildings/shop-exterior.glb",
       "role": "business:shop",
       "type": "building",
-      "tris": 1344,
+      "tris": 1332,
       "updated": "2026-11-27"
     },
     {
@@ -79,7 +79,7 @@
       "role": "extra:coffee-cup",
       "type": "prop",
       "tris": 96,
-      "updated": "2026-11-27"
+      "updated": "2026-11-30"
     },
     {
       "id": "dog",
@@ -87,7 +87,7 @@
       "role": "extra:dog",
       "type": "prop",
       "tris": 292,
-      "updated": "2026-11-27"
+      "updated": "2026-11-30"
     },
     {
       "id": "shopping-bag",
@@ -95,7 +95,23 @@
       "role": "extra:shopping-bag",
       "type": "prop",
       "tris": 116,
-      "updated": "2026-11-27"
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "shopping-basket",
+      "file": "props/shopping-basket.glb",
+      "role": "extra:shopping-basket",
+      "type": "prop",
+      "tris": 140,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "trolley",
+      "file": "props/trolley.glb",
+      "role": "extra:trolley",
+      "type": "prop",
+      "tris": 496,
+      "updated": "2026-11-30"
     },
     {
       "id": "umbrella",
@@ -103,14 +119,14 @@
       "role": "extra:umbrella",
       "type": "prop",
       "tris": 112,
-      "updated": "2026-11-27"
+      "updated": "2026-11-30"
     },
     {
       "id": "apartment-block",
       "file": "buildings/apartment-block.glb",
       "role": "filler:apartment-block",
       "type": "building",
-      "tris": 1492,
+      "tris": 1480,
       "updated": "2026-11-27"
     },
     {
@@ -118,7 +134,7 @@
       "file": "buildings/apartment-tall.glb",
       "role": "filler:apartment-tall",
       "type": "building",
-      "tris": 1388,
+      "tris": 1376,
       "updated": "2026-11-27"
     },
     {
@@ -126,7 +142,7 @@
       "file": "buildings/bakery.glb",
       "role": "filler:bakery",
       "type": "building",
-      "tris": 1448,
+      "tris": 1436,
       "updated": "2026-11-27"
     },
     {
@@ -134,7 +150,7 @@
       "file": "buildings/corner-shop.glb",
       "role": "filler:corner-shop",
       "type": "building",
-      "tris": 1484,
+      "tris": 1472,
       "updated": "2026-11-27"
     },
     {
@@ -142,7 +158,7 @@
       "file": "buildings/launderette.glb",
       "role": "filler:launderette",
       "type": "building",
-      "tris": 1504,
+      "tris": 1492,
       "updated": "2026-11-27"
     },
     {
@@ -150,7 +166,7 @@
       "file": "buildings/office-block.glb",
       "role": "filler:office-block",
       "type": "building",
-      "tris": 1000,
+      "tris": 988,
       "updated": "2026-11-27"
     },
     {
@@ -158,7 +174,7 @@
       "file": "buildings/pharmacy.glb",
       "role": "filler:pharmacy",
       "type": "building",
-      "tris": 1496,
+      "tris": 1484,
       "updated": "2026-11-27"
     },
     {
@@ -166,7 +182,7 @@
       "file": "buildings/terrace-houses.glb",
       "role": "filler:terrace-houses",
       "type": "building",
-      "tris": 1468,
+      "tris": 1456,
       "updated": "2026-11-27"
     },
     {
@@ -246,7 +262,7 @@
       "file": "buildings/house-cottage.glb",
       "role": "house",
       "type": "building",
-      "tris": 1596,
+      "tris": 1584,
       "updated": "2026-11-27"
     },
     {
@@ -254,7 +270,7 @@
       "file": "buildings/house-flats.glb",
       "role": "house",
       "type": "building",
-      "tris": 1944,
+      "tris": 1932,
       "updated": "2026-11-27"
     },
     {
@@ -262,7 +278,7 @@
       "file": "buildings/house-home.glb",
       "role": "house",
       "type": "building",
-      "tris": 1508,
+      "tris": 1496,
       "updated": "2026-11-27"
     },
     {
@@ -270,7 +286,7 @@
       "file": "buildings/house-workshop.glb",
       "role": "house",
       "type": "building",
-      "tris": 1332,
+      "tris": 1320,
       "updated": "2026-11-27"
     },
     {
@@ -278,7 +294,7 @@
       "file": "buildings/house.glb",
       "role": "house",
       "type": "building",
-      "tris": 956,
+      "tris": 944,
       "updated": "2026-11-27"
     },
     {
@@ -286,7 +302,7 @@
       "file": "interiors/agency-interior.glb",
       "role": "interior:agency",
       "type": "interior",
-      "tris": 1300,
+      "tris": 1516,
       "updated": "2026-11-27"
     },
     {
@@ -294,7 +310,7 @@
       "file": "interiors/cafe-interior.glb",
       "role": "interior:cafe",
       "type": "interior",
-      "tris": 1744,
+      "tris": 1960,
       "updated": "2026-11-27"
     },
     {
@@ -302,7 +318,7 @@
       "file": "interiors/saas-interior.glb",
       "role": "interior:saas",
       "type": "interior",
-      "tris": 1252,
+      "tris": 1468,
       "updated": "2026-11-27"
     },
     {
@@ -310,15 +326,23 @@
       "file": "interiors/shop-interior.glb",
       "role": "interior:shop",
       "type": "interior",
-      "tris": 1228,
+      "tris": 1444,
       "updated": "2026-11-27"
+    },
+    {
+      "id": "supermarket-interior",
+      "file": "interiors/supermarket-interior.glb",
+      "role": "interior:supermarket",
+      "type": "interior",
+      "tris": 3752,
+      "updated": "2026-11-30"
     },
     {
       "id": "investors",
       "file": "buildings/investors.glb",
       "role": "investors",
       "type": "building",
-      "tris": 914,
+      "tris": 902,
       "updated": "2026-11-27"
     },
     {
@@ -326,7 +350,7 @@
       "file": "buildings/kiosk.glb",
       "role": "kiosk",
       "type": "building",
-      "tris": 1900,
+      "tris": 1888,
       "updated": "2026-11-27"
     },
     {
@@ -334,15 +358,135 @@
       "file": "buildings/library.glb",
       "role": "library",
       "type": "building",
-      "tris": 1916,
+      "tris": 1904,
       "updated": "2026-11-27"
+    },
+    {
+      "id": "supermarket",
+      "file": "buildings/supermarket.glb",
+      "role": "place:supermarket",
+      "type": "building",
+      "tris": 1960,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "bubble-wrap",
+      "file": "props/bubble-wrap.glb",
+      "role": "product:bubble-wrap",
+      "type": "prop",
+      "tris": 100,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "cleaning-spray",
+      "file": "props/cleaning-spray.glb",
+      "role": "product:cleaning-spray",
+      "type": "prop",
+      "tris": 88,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "coffee-beans",
+      "file": "props/coffee-beans.glb",
+      "role": "product:coffee-beans",
+      "type": "prop",
+      "tris": 96,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "fruit-crate",
+      "file": "props/fruit-crate.glb",
+      "role": "product:fruit-crate",
+      "type": "prop",
+      "tris": 140,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "ink-cartridges",
+      "file": "props/ink-cartridges.glb",
+      "role": "product:ink-cartridges",
+      "type": "prop",
+      "tris": 64,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "milk-carton",
+      "file": "props/milk-carton.glb",
+      "role": "product:milk-carton",
+      "type": "prop",
+      "tris": 92,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "packing-tape",
+      "file": "props/packing-tape.glb",
+      "role": "product:packing-tape",
+      "type": "prop",
+      "tris": 120,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "paper-cups",
+      "file": "props/paper-cups.glb",
+      "role": "product:paper-cups",
+      "type": "prop",
+      "tris": 108,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "paper-ream",
+      "file": "props/paper-ream.glb",
+      "role": "product:paper-ream",
+      "type": "prop",
+      "tris": 76,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "pastry-box",
+      "file": "props/pastry-box.glb",
+      "role": "product:pastry-box",
+      "type": "prop",
+      "tris": 64,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "plain-carton",
+      "file": "props/plain-carton.glb",
+      "role": "product:plain-carton",
+      "type": "prop",
+      "tris": 64,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "shipping-boxes",
+      "file": "props/shipping-boxes.glb",
+      "role": "product:shipping-boxes",
+      "type": "prop",
+      "tris": 80,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "sugar-sack",
+      "file": "props/sugar-sack.glb",
+      "role": "product:sugar-sack",
+      "type": "prop",
+      "tris": 76,
+      "updated": "2026-11-30"
+    },
+    {
+      "id": "syrup-bottle",
+      "file": "props/syrup-bottle.glb",
+      "role": "product:syrup-bottle",
+      "type": "prop",
+      "tris": 132,
+      "updated": "2026-11-30"
     },
     {
       "id": "skyline-crane",
       "file": "buildings/skyline-crane.glb",
       "role": "skyline:skyline-crane",
       "type": "building",
-      "tris": 260,
+      "tris": 248,
       "updated": "2026-11-27"
     },
     {
@@ -350,7 +494,7 @@
       "file": "buildings/skyline-dome.glb",
       "role": "skyline:skyline-dome",
       "type": "building",
-      "tris": 392,
+      "tris": 380,
       "updated": "2026-11-27"
     },
     {
@@ -358,7 +502,7 @@
       "file": "buildings/skyline-slab.glb",
       "role": "skyline:skyline-slab",
       "type": "building",
-      "tris": 252,
+      "tris": 240,
       "updated": "2026-11-27"
     },
     {
@@ -366,7 +510,7 @@
       "file": "buildings/skyline-stepped.glb",
       "role": "skyline:skyline-stepped",
       "type": "building",
-      "tris": 240,
+      "tris": 228,
       "updated": "2026-11-27"
     },
     {
@@ -374,7 +518,7 @@
       "file": "buildings/skyline-tower.glb",
       "role": "skyline:skyline-tower",
       "type": "building",
-      "tris": 226,
+      "tris": 214,
       "updated": "2026-11-27"
     },
     {
@@ -382,7 +526,7 @@
       "file": "buildings/skyline-twin.glb",
       "role": "skyline:skyline-twin",
       "type": "building",
-      "tris": 312,
+      "tris": 300,
       "updated": "2026-11-27"
     },
     {
@@ -416,6 +560,14 @@
       "type": "person",
       "tris": 298,
       "updated": "2026-11-27"
+    },
+    {
+      "id": "supermarket-staff",
+      "file": "characters/supermarket-staff.glb",
+      "role": "staff:supermarket",
+      "type": "person",
+      "tris": 294,
+      "updated": "2026-11-30"
     },
     {
       "id": "atm",
@@ -480,6 +632,14 @@
       "type": "prop",
       "tris": 452,
       "updated": "2026-11-27"
+    },
+    {
+      "id": "car-park-bay",
+      "file": "props/car-park-bay.glb",
+      "role": "street:car-park-bay",
+      "type": "prop",
+      "tris": 94,
+      "updated": "2026-11-30"
     },
     {
       "id": "construction-set",
@@ -666,6 +826,14 @@
       "updated": "2026-11-27"
     },
     {
+      "id": "trolley-shelter",
+      "file": "props/trolley-shelter.glb",
+      "role": "street:trolley-shelter",
+      "type": "prop",
+      "tris": 424,
+      "updated": "2026-11-30"
+    },
+    {
       "id": "townsperson-backpack",
       "file": "characters/townsperson-backpack.glb",
       "role": "townsperson",
@@ -798,7 +966,7 @@
       "file": "vehicles/city-bus.glb",
       "role": "vehicle:city-bus",
       "type": "vehicle",
-      "tris": 716,
+      "tris": 704,
       "updated": "2026-11-27"
     },
     {
@@ -806,7 +974,7 @@
       "file": "vehicles/delivery-van.glb",
       "role": "vehicle:delivery-van",
       "type": "vehicle",
-      "tris": 672,
+      "tris": 660,
       "updated": "2026-11-27"
     },
     {
@@ -814,7 +982,7 @@
       "file": "vehicles/food-truck.glb",
       "role": "vehicle:food-truck",
       "type": "vehicle",
-      "tris": 770,
+      "tris": 758,
       "updated": "2026-11-27"
     },
     {
@@ -822,7 +990,7 @@
       "file": "vehicles/hatchback.glb",
       "role": "vehicle:hatchback",
       "type": "vehicle",
-      "tris": 544,
+      "tris": 532,
       "updated": "2026-11-27"
     },
     {
@@ -830,7 +998,7 @@
       "file": "vehicles/sedan.glb",
       "role": "vehicle:sedan",
       "type": "vehicle",
-      "tris": 544,
+      "tris": 532,
       "updated": "2026-11-27"
     },
     {
@@ -838,7 +1006,7 @@
       "file": "vehicles/taxi.glb",
       "role": "vehicle:taxi",
       "type": "vehicle",
-      "tris": 792,
+      "tris": 780,
       "updated": "2026-11-27"
     }
   ]
