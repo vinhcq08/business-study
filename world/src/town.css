@@ -771,3 +771,5 @@ body.errand-on .live .skip{opacity:.5}
   .er-list li{padding:3px 8px;font-size:13px} .er-list .bx{width:18px;height:18px}
   .er-meter > span{font-size:11.5px} .er-hint{display:none}
 }
+.er-h.stockup{background:linear-gradient(#6FB2FF,#2F6FE0)}
+.er-sam{display:flex;align-items:center;gap:10px;margin:0;background:#E8F9EF;border:2px solid var(--ink);border-radius:12px;padding:6px 10px;font:800 15px var(--f-body)}

@@ -97,12 +97,17 @@ Also keep the **order** in which the engine draws random numbers. Each `R()` cal
 | `drawMoment(g)` | Call when Run is pressed: may set `g.moment = {id, day}`, a mid-month surprise (its own random stream; Level I has none). `stepMonth` refuses while it is open |
 | `momentView(g)`, `chooseMoment(g, i)` | The moment's card as plain data (title, text, choices with effect chips, `safe` = the cautious choice auto-run takes), and the answer. Effects that last "the rest of the month" scale with the days left |
 | `resolveErrand(g, res)` | Finishes an errand moment (`momentView(g).errand` is `'shop'` or `'inspect'`) with what happened in the town: `{arrive, qty, sup}` for the bean run, `{found, late}` for the inspection, or `null` if ignored. Returns the graded result (stars, lost days, lost sales, cost, what ignoring would have cost) |
-| `assistantErrand(g)` | The café assistant (decision `assistant`, Level III+) does the bean run instead of you |
+| `assistantErrand(g, arrive)` | The café assistant (decision `assistant`, Level III+) does the supermarket run; the page walks Sam there and back and passes the day he returns |
+| `autoTrip(g, moment, arrive, careful)` | A trip done for you as an errand result: careful = the cheapest brand per unit of everything (the quick card), otherwise usually cheapest and sometimes the standard brand (Sam) |
+| `buySpare(g, trip, grade, trade)` | Stocking up without an errand: pays, and keeps the business's key supply as `g.st.spare`. The next shortage of it is covered from the spare (in `drawMoment`); spare stock goes stale two months after buying |
+| `keyNeed(g, key, day)`, `SUPPLY` | Each business's key supply and how fast it is used: café beans (per cup), online store boxes (per order), studio paper (per hours billed), your own idea's supplies. The software company's run (launch-week coffee and snacks) has none: it moves product quality |
 | `beanNeed(g, day)` | Kilograms of beans needed from `day` to the end of the month |
 | `shopTrip(g, moment)` | The supermarket trip for an errand: a random list for the business, every product's brands with random prices and pack sizes, one list item's best-value brand sold out, one 3-for-2 deal, which brand is on which shelf bay (`shelf_1`–`shelf_49`), the budget, the 30 kg trolley limit, the till queues and the delivery fee |
 | `gradeTrip(trip, cart)`, `packsCost(brand, packs)`, `bestCost(trip, id, need)` | Score a trolley (`cart` = `{"<item>:<brand>": packs}`): spent, weight, what's missing, premium brands, and value against the cheapest way to buy the list. The page sends the result to `resolveErrand` as `{arrive, qty, spent, missing, premium, value, complete, trade}` |
 | `daySplit(g)` | 30 weights (adding up to 1) that spread the month's sales over its days, for the time-lapse only |
 | `goalKey(g)`, `valuation(g)`, `stake(g)`, `ownership(g)`, `loanLimit(g)` | Numbers for the HUD and report |
+
+**Supermarket errands for every business:** café beans (`beanrun`), online store packaging (`packrun`), studio printer paper (`printrun`), software launch-week supplies (`launchrun`) and your own idea's supplies (`supplyrun`). Without an errand you can stock up on your key supply.
 
 **The supermarket:** the bean run sends you to the supermarket in the east district (`place:supermarket` outside, `interior:supermarket` inside). Push a trolley, look at each shelf bay (one brand per bay, so comparing prices means walking), pay at a till (queues cost time; trade account from Level IV) and carry it back. All prices, stock and grading come from `shopTrip` and `gradeTrip`.
 

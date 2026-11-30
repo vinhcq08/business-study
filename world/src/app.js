@@ -827,26 +827,44 @@ function shopSlot(){
 /* Start the errand for moment view v; false when it can't be played here (then the quick card is used). */
 function startErrand(v){
   const g = DB.game;
-  if (v.errand === 'shop' && !marketSlot) return false;
+  if (v.errand === 'shop' && (!marketSlot || !marketModel())) return false;
   if (v.errand === 'inspect' && !interiorModel()) return false;
   errand = {kind:v.errand, v, step:'go', qty:0, sup:'budget', found:0, timer:0, hazards:[], tgt:null};
   if (v.errand === 'shop'){ Object.assign(errand, {trip:shopTrip(g, g.moment), cart:{}, seen:{}}); errand.tgt = {errand:'market', name:'the supermarket', verb:'Enter the supermarket', door:marketSlot.door, r:3.6}; targets.unshift(errand.tgt); setBeacon(marketSlot.door); }
   else { setBeacon(bizSlot.door); if (inside) setTimeout(() => { if (errand && errand.step === 'go' && inside) startInspection(); }, 600); }
-  if (hasAssistant(g) && v.errand === 'shop' && autoOn && speed() === 'auto'){ errandAssistant(); return true; }
+  if (hasAssistant(g) && v.errand === 'shop' && autoOn && speed() === 'auto'){ sendSam(); return true; }
   document.body.classList.add('errand-on'); renderErrand(); updateWeek();
   return true;
 }
+function renderStock(el){
+  const t = stock.trip, gr = gradeTrip(t, stock.cart), sp = DB.game.st.spare, it = t.items[t.key];
+  el.hidden = false;
+  el.innerHTML = `<div class="er-h shine stockup"><span class="ol">Stock up</span><span class="er-left">Optional</span></div>
+    <div class="er-b"><ul class="er-list">${t.list.map(l => { const have = gr.units[l.id] || 0, done = have >= l.need*0.95;
+      return `<li class="${done ? 'done' : ''}"><span class="bx">${done ? svgIc('check', 14) : ''}</span>${esc(t.items[l.id].name)}<em>${Math.round(have*10)/10} of ≈ ${l.need} ${t.items[l.id].unit}</em></li>`; }).join('')}</ul>
+      ${sp && sp.qty > 0 && sp.id === t.key ? `<small class="er-hint">Spare now: ${Math.round(sp.qty)} ${it.unit}</small>` : ''}
+      <div class="er-meter"><span><b>Spent</b><b>${money(gr.spent)}</b></span><i><i style="width:${Math.min(100, gr.spent/t.budget*100)}%"></i></i></div>
+      <div class="er-meter"><span><b>Trolley</b><b>${Math.round(gr.weight)} of ${t.cap} kg</b></span><i class="tr${gr.over ? ' over' : ''}"><i style="width:${Math.min(100, gr.weight/t.cap*100)}%"></i></i></div>
+      <small class="er-hint">Covers your next shortage · stale in 2 months</small></div>`;
+}
 function renderErrand(){
   const el = $('#errand'), g = DB.game, L = live;
+  if (!errand && stock) return renderStock(el);
   if (!errand || errand.step === 'task'){ el.hidden = true; return; }
   const v = errand.v, left = L ? Math.max(0, Math.ceil(v.out - L.day)) : 0, [ik, ic] = ERR_IC[errand.kind];
-  const steps = errand.kind === 'shop' ? [['go', 'Go to the supermarket'], ['shop', 'Shop the list'], ['carry', 'Bring it to the café']] : [['go', 'Go inside your café'], ['task', 'Fix 3 hazards in 30 s']];
+  const steps = errand.kind === 'shop' ? [['go', 'Go to the supermarket'], ['shop', 'Shop the list'], ['carry', 'Bring it to ' + BIZ_PLACE[g.biz]]] : [['go', 'Go inside your café'], ['task', 'Fix 3 hazards in 30 s']];
   const cur = errand.kind === 'shop' ? ({go:0, shop:1, carry:2})[errand.step] || 0 : 0;
   el.hidden = false;
+  if (errand.step === 'sam'){
+    el.innerHTML = `<div class="er-h shine"><span class="ol">Errand</span><span class="er-left" id="erLeft">${left > 0 ? left + ' day' + (left > 1 ? 's' : '') + ' left' : 'Late!'}</span></div>
+      <div class="er-b"><div class="er-top">${icon(ik, ic, 'big')}<span><b>${esc(v.title)}</b><small>${esc(v.text)}</small></span></div>
+        <p class="er-sam">${icon('people', 'grn', 'sm')}<span>Sam is doing the run</span></p></div>`;
+    return;
+  }
   if (errand.kind === 'shop' && errand.step === 'shop' && errand.trip){
     const t = errand.trip, gr = gradeTrip(t, errand.cart);
     el.innerHTML = `<div class="er-h shine"><span class="ol">Shopping list</span><span class="er-left" id="erLeft">${left > 0 ? left + ' day' + (left > 1 ? 's' : '') + ' left' : 'Late!'}</span></div>
-      <div class="er-b"><ul class="er-list">${t.list.map(l => { const it = t.items[l.id], have = gr.units[l.id] || 0, done = have >= l.need*0.95, sold = l.id === t.soldOut.id && errand.seen[l.id + ':' + t.soldOut.b];
+      <div class="er-b"><ul class="er-list">${t.list.map(l => { const it = t.items[l.id], have = gr.units[l.id] || 0, done = have >= l.need*0.95, sold = t.soldOut && l.id === t.soldOut.id && errand.seen[l.id + ':' + t.soldOut.b];
         return `<li class="${done ? 'done' : sold ? 'warn' : ''}"><span class="bx">${done ? svgIc('check', 14) : sold ? '!' : ''}</span>${esc(it.name)}<em>${done ? Math.round(have*10)/10 + ' ' + it.unit : sold ? '1 brand sold out' : l.need + ' ' + it.unit}</em></li>`; }).join('')}</ul>
         <div class="er-meter"><span><b>Budget</b><b>${money(gr.spent)} of ${money(t.budget)}</b></span><i class="${gr.overBudget ? 'over' : ''}"><i style="width:${Math.min(100, gr.spent/t.budget*100)}%"></i></i></div>
         <div class="er-meter"><span><b>Trolley</b><b>${Math.round(gr.weight)} of ${t.cap} kg</b></span><i class="tr${gr.over ? ' over' : ''}"><i style="width:${Math.min(100, gr.weight/t.cap*100)}%"></i></i></div>
@@ -871,7 +889,7 @@ function errandTick(dt){
   }
   erAcc += dt; if (erAcc > 0.25){ erAcc = 0; errandDist(); const lf = $('#erLeft'); if (lf && L){ const left = Math.ceil(v.out - L.day); lf.textContent = left > 0 ? left + ' day' + (left > 1 ? 's' : '') + ' left' : 'Late!'; lf.classList.toggle('late', left <= 0); } }
   // Out of beans: sales stall until the crate arrives.
-  if (errand.kind === 'shop' && L && !errand.stalled && L.day >= v.out){ errand.stalled = true; const p = project(DB.game, c => resolveErrand(c, null)); if (!p.err) rebase(L, p); toast('Out of beans! Sales have stopped'); }
+  if (errand.kind === 'shop' && errand.trip && errand.trip.key && L && !errand.stalled && L.day >= v.out){ errand.stalled = true; const p = project(DB.game, c => resolveErrand(c, null)); if (!p.err) rebase(L, p); toast('Out of ' + SUPPLY[errand.trip.key].name + '! Sales have stopped'); }
   if (errand.kind === 'inspect' && L && errand.step === 'go' && L.day >= v.out) finishErrand(null);
 }
 /* The 3D beacon over where to go. */
@@ -981,7 +999,39 @@ function finishInspection(){
   const found = errand.found, late = live && live.day > errand.v.out;
   finishErrand({found, late});
 }
-function errandAssistant(){ const r = assistantErrand(DB.game); cleanErrand(); if (r) afterErrand(r); }
+const BIZ_PLACE = {cafe:'the café', shop:'the warehouse', agency:'the studio', saas:'the office', idea:'your business'};
+/* Sam, the café's assistant, walks the pavements to the supermarket, shops and walks back with the crate. */
+let sam = null;
+function samPath(a, b){
+  const near = p => { let bi = 0, bd = 1e9; WALK.nodes.forEach(([x, z], i) => { const d = Math.hypot(x - p.x, z - p.z); if (d < bd){ bd = d; bi = i; } }); return bi; };
+  const st = near(a), en = near(b), prev = new Array(WALK.nodes.length).fill(-1), q = [st], seen = new Set([st]);
+  while (q.length){ const n = q.shift(); if (n === en) break; for (const m of WALK.adj[n]) if (!seen.has(m)){ seen.add(m); prev[m] = n; q.push(m); } }
+  const out = []; for (let n = en; n !== -1; n = prev[n]) out.unshift({x:WALK.nodes[n][0], z:WALK.nodes[n][1]});
+  return [{x:a.x, z:a.z}].concat(out, [{x:b.x, z:b.z}]);
+}
+function sendSam(){
+  const g = DB.game; if (!errand || errand.kind !== 'shop' || !hasAssistant(g) || !marketSlot || !bizSlot) return;
+  errand.step = 'sam'; clearBeacon(); const i = targets.indexOf(errand.tgt); if (i >= 0) targets.splice(i, 1); errand.tgt = null;
+  const pp = makePerson(0xF4C430, 0x1F2430, C.skin[2], 0x3B2A20, 'staff:cafe', 1); pp.position.set(bizSlot.door.x, 0, bizSlot.door.z);
+  sam = {g:pp, path:samPath(bizSlot.door, marketSlot.door), i:0, phase:'out', wait:0, late:Math.random() < 0.2};
+  document.body.classList.add('errand-on'); renderErrand(); updateWeek(); toast('Sam is on the way');
+}
+function samTick(dt){
+  const S = sam; if (!S || panel || modalKind) return;
+  if (S.phase === 'shop'){ S.wait -= dt; if (S.wait <= 0){ S.phase = 'back'; S.path = S.path.slice().reverse(); S.i = 0; S.g.visible = true; addBox(S.g, 0.6, 0.4, 0.45, 0xA86B3C, 0, 1.05, 0.45); } return; }
+  const tg = S.path[S.i + 1];
+  if (!tg){ if (S.phase === 'out'){ S.phase = 'shop'; S.wait = 3 + (S.late ? 5 : 0); S.g.visible = false; }
+    else { const r = samResolve(Math.max(1, Math.ceil(live ? live.day : 30))); if (r) afterErrand(r); } return; }
+  const p = S.g.position, dx = tg.x - p.x, dz = tg.z - p.z, d = Math.hypot(dx, dz), step = 8*dt;
+  if (d <= step){ p.x = tg.x; p.z = tg.z; S.i++; } else { p.x += dx/d*step; p.z += dz/d*step; S.g.rotation.y = Math.atan2(dx, dz); }
+  animatePerson(S.g, T, true);
+}
+function samResolve(arrive){
+  const g = DB.game, mo = g.moment; if (!errand || !mo) return null;
+  const res = autoTrip(g, mo, arrive, false), trip = errand.trip, gr = gradeTrip(trip, res.cart);
+  const r = resolveErrand(g, res); cleanErrand(); if (r){ r.by = 'assistant'; r.info = {trip, gr, fee:gr.over ? trip.delivery : 0}; } return r;
+}
+function errandAssistant(){ sendSam(); }
 /* Grade it, rebase the live month, show the result card. */
 function finishErrand(res){
   if (!errand) return;
@@ -995,6 +1045,7 @@ function afterErrand(r){
   showErrResult(r); updateWeek();
 }
 function cleanErrand(){
+  if (sam){ scene.remove(sam.g); const k = people.indexOf(sam.g); if (k >= 0) people.splice(k, 1); sam = null; }
   if (!errand) return;
   holdTrolley(false);
   const i = targets.indexOf(errand.tgt); if (i >= 0) targets.splice(i, 1);
@@ -1005,6 +1056,7 @@ function cleanErrand(){
 /* At day 30 an errand still open counts as not done (the crate, if bought, arrives too late to help). */
 function errandMonthEnd(){
   if (!errand) return null;
+  if (errand.step === 'sam') return samResolve(30);
   const info = errand.paid ? {trip:errand.trip, gr:errand.paid.gr, fee:errand.paid.fee} : null;
   const res = errand.kind === 'shop' ? (errand.step === 'carry' ? (errand.paid ? tripRes(30) : {arrive:30, qty:errand.qty, sup:errand.sup}) : null) : (errand.step === 'task' ? {found:errand.found, late:true} : null);
   const r = resolveErrand(DB.game, res); cleanErrand(); if (r) r.info = info; return r;
@@ -1012,20 +1064,22 @@ function errandMonthEnd(){
 function showErrResult(r){
   const g = DB.game, shop = r.errand === 'shop', good = shop ? !r.ignored && r.lost === 0 : r.pass;
   const trip = shop && r.trip && r.info, T = trip ? r.info.trip : null;
-  const title = shop ? (r.ignored ? 'Out of beans' : r.lost > 0 ? 'Beans arrived late' : trip ? 'Shopping done' : 'Beans restocked') : (r.pass ? 'Inspection passed' : 'Inspection failed');
+  const kn = r.key ? SUPPLY[r.key].name : 'supplies', Kn = kn[0].toUpperCase() + kn.slice(1);
+  const title = shop ? (r.ignored ? (r.key ? 'Out of ' + kn : 'Supplies missed') : r.lost > 0 ? Kn + ' arrived late' : trip ? 'Shopping done' : Kn + ' restocked') : (r.pass ? 'Inspection passed' : 'Inspection failed');
   const sub = r.by === 'assistant' ? 'Sam did the run' : r.ignored ? 'Errand ignored' : 'Errand done';
   const star = on => `<span class="estar${on ? ' on' : ''}">${svgIc('star', 30)}</span>`;
   const tiles = trip ? [tile(r.late ? 'Late' : 'On time', r.late ? r.late + ' day' + (r.late > 1 ? 's' : '') : 'No lost days', r.late ? 'red' : 'grn'),
       tile('List', (T.list.length - r.missing.length) + ' of ' + T.list.length, r.complete ? 'grn' : 'red', r.missing.length ? 'missing ' + r.missing.map(id => T.items[id].name.toLowerCase()).join(', ') : 'all there'),
       tile('Value', Math.round((r.value || 0)*100) + '%', r.value >= 0.9 ? 'grn' : 'sun', 'of the best prices'),
       tile('Spent', money2(r.cost), r.cost <= T.budget ? 'grn' : 'red', 'of ' + money(T.budget) + (r.info.fee ? ' + delivery' : ''))]
-    : shop ? (r.ignored ? [tile('Days without coffee', String(Math.round(r.lost)), 'red'), tile('Lost sales', '≈ ' + money(r.lostSales), 'red'), tile('Reputation', 'Down', 'red')]
+    : shop ? (r.ignored ? [tile(r.key ? 'Days without ' + kn : 'Team', r.key ? String(Math.round(r.lost)) : 'Running on empty', 'red'), tile('Lost sales', '≈ ' + money(r.lostSales), 'red'), tile('Reputation', 'Down', 'red')]
       : [tile(r.late ? 'Late' : 'On time', r.late ? r.late + ' day' + (r.late > 1 ? 's' : '') : 'No lost days', r.late ? 'red' : 'grn'), tile('Bought', r.qty + ' bags', r.stars[1] ? 'grn' : 'sun', 'needed ≈ ' + r.need), tile(r.sup === 'premium' ? 'Premium beans' : 'Budget beans', money(r.cost), r.sup === 'premium' ? 'grn' : 'sun', r.sup === 'premium' ? '+ reputation' : 'Premium: + reputation')])
     : [tile('Hazards fixed', r.found + ' of 3', r.pass ? 'grn' : 'red'), tile('Fine', r.pass ? 'None' : money(r.cost), r.pass ? 'grn' : 'red'), tile('Days closed', r.pass ? '0' : '1', r.pass ? 'grn' : 'red')];
   const missed = trip ? tripMissed(T, r.info.gr) : null;
   const warn = missed && !r.ignored ? note(`Missed: ${esc(missed.name)} were cheaper per unit at ${esc(missed.brand)}. That saves <b>${money(missed.save)}</b>.`, 'sun') : r.ignored ? note(`Lesson: small problems grow. This cost ≈ <b>${money(r.lostSales + r.cost)}</b>.`, 'red')
-    : r.lostSales > 0 ? note(`Lost ≈ <b>${money(r.lostSales)}</b> in sales while the café waited.`, 'sun')
-    : note(`Ignored, it would have cost ≈ <b>${money(r.ignoreCost)}</b>${shop ? ' and months of lower reputation' : ''}.`, 'red');
+    : r.lostSales > 0 ? note(`Lost ≈ <b>${money(r.lostSales)}</b> in sales while ${BIZ_PLACE[g.biz]} waited.`, 'sun')
+    : r.ignoreCost > 0 ? note(`Ignored, it would have cost ≈ <b>${money(r.ignoreCost)}</b>${shop ? ' and months of lower reputation' : ''}.`, 'red')
+    : note(r.ignored ? 'The team ran on empty: the product slipped.' : 'Ignored, team morale and the product would slip.', 'red');
   showModal('errres', `<div class="mhead center" style="--c:${good ? HEX.grn : HEX.red}"><div class="estars">${(r.stars.length ? r.stars : [false, false, false]).map(star).join('')}</div><h2 class="ol">${esc(title)}</h2><span class="ol-sm">${esc(sub)} · day ${Math.min(30, Math.ceil(live ? live.day : 30))} of 30</span></div>
     <div class="mbody"><div class="tiles">${tiles.join('')}</div>${warn}
       <div class="foot"><button class="btn primary big" data-m="errok">Back to the month</button><button class="btn" data-m="lesson" data-subj="${trip ? 'unitecon' : shop ? 'ops' : 'law'}">Lesson</button></div></div>`);
@@ -1041,7 +1095,7 @@ $('#errand').addEventListener('click', e => {
    the engine). Push a trolley, read the aisle signs, look at each shelf bay (one
    brand per bay, so comparing means walking), pay at a till, carry it back. */
 const MKT_NAME = 'Green Basket';
-let marketSlot = null, iKind = 'biz', pushing = false, trolleyObj = null, browseTrip = null;
+let stock = null, marketSlot = null, iKind = 'biz', pushing = false, trolleyObj = null, browseTrip = null;
 let shelfN = 0, shelfQty = 0, tillLane = 1, payTrade = false;
 const marketModel = () => pickModel(['interior:supermarket'], 0);
 const AISLE_NAME = a => a <= 4 ? 'Aisle ' + a + ' · ' + SHOP_AISLES[a - 1] : SHOP_AISLES[a - 1];
@@ -1059,19 +1113,23 @@ function placeMarketYard(){
   const m = marketSlot.dressed, ts = m && m.markers.trolley_spot;
   if (ts){ const w = marketSlot.group.localToWorld(ts.clone()); put4('trolley-shelter', w.x + 0.75 - 1.6, w.z, -Math.PI/2); }
 }
-const mktTrip = () => errand && errand.trip ? errand.trip : (browseTrip = browseTrip || shopTrip(DB.game, null));
-const shopping = () => !!(errand && errand.kind === 'shop' && errand.step === 'shop');
+const sess = () => errand && errand.kind === 'shop' && errand.step === 'shop' ? errand : stock;   // the trolley you are filling
+const mktTrip = () => sess() ? sess().trip : (browseTrip = browseTrip || shopTrip(DB.game, null));
+const shopping = () => !!sess();
 function enterMarket(){
   const g = DB.game, m = marketModel();
   if (!g || g.status !== 'playing'){ toast('Start a business first'); return; }
   if (!m){ if (errand && errand.kind === 'shop' && errand.step === 'go') return showErrShop(); return toast('The supermarket opens soon'); }
   fadeThen(MKT_NAME, () => {
+    const onErrand = errand && errand.kind === 'shop' && (errand.step === 'go' || errand.step === 'shop');
+    if (onErrand){ errand.step = 'shop'; errand.cart = errand.cart || {}; errand.seen = errand.seen || {}; clearBeacon(); }
+    else if (SHOP_KEY[g.biz]) stock = {trip:shopTrip(g, null), cart:{}, seen:{}};
     iKind = 'market'; buildInterior(m); fillMarket(); inside = true; nearTarget = null; iScene.add(player);
     const dr = iRoom.userData.door; player.position.set(dr.x, 0, dr.z - 1.4); player.rotation.y = Math.PI;
     camPos.set(player.position.x*0.4, 12, iBounds.maxZ + 10); camLook = null;
-    if (errand && errand.kind === 'shop' && (errand.step === 'go' || errand.step === 'shop')){
-      errand.step = 'shop'; errand.cart = errand.cart || {}; errand.seen = errand.seen || {}; clearBeacon(); holdTrolley(true); renderErrand(); toast('Find everything on your list');
-    } else toast('Have a look around. Press E at a shelf.');
+    if (sess()) holdTrolley(true);
+    renderErrand();
+    toast(onErrand ? 'Find everything on your list' : stock ? 'Stock up if you like. Spare stock lasts 2 months.' : 'Nothing to stock up on today. Have a look around.');
   });
 }
 /* Products on every bay, the cashiers and a few shoppers; a target for each bay and till. */
@@ -1112,10 +1170,10 @@ function holdTrolley(on){
   refreshBasket();
 }
 function refreshBasket(){
-  if (!trolleyObj || !errand || !errand.trip) return;
+  if (!trolleyObj || !sess()) return;
   const T = trolleyObj.items; T.clear(); let n = 0;
-  for (const [k, packs] of Object.entries(errand.cart || {})){ if (!(packs > 0)) continue;
-    const [id, b] = k.split(':'), it = errand.trip.items[id], pm = pickModel(['product:' + it.model], 0); if (!pm) continue;
+  for (const [k, packs] of Object.entries(sess().cart || {})){ if (!(packs > 0)) continue;
+    const [id, b] = k.split(':'), it = sess().trip.items[id], pm = pickModel(['product:' + it.model], 0); if (!pm) continue;
     for (let j = 0; j < Math.min(3, packs) && n < 9; j++, n++){ const o = cloneModel(pm, {paint:it.brands[+b].col}); o.scale.setScalar(0.7);
       o.position.set(((n % 3) - 1)*0.17, Math.floor(n/3)*0.16, ((Math.floor(n/3) % 2) - 0.5)*0.12); T.add(o); } }
 }
@@ -1123,13 +1181,13 @@ function refreshBasket(){
 function showShelf(n){
   const trip = mktTrip(), pr = trip.bays[n]; if (!pr) return;
   const g = DB.game, it = trip.items[pr.id], br = it.brands[pr.b], key = pr.id + ':' + pr.b, l = trip.list.find(x => x.id === pr.id), act = shopping();
-  if (act) errand.seen[key] = true;
-  if (shelfN !== n){ shelfN = n; const have = act ? (errand.cart[key] || 0) : 0, got = act ? (gradeTrip(trip, errand.cart).units[pr.id] || 0) - have*br.size : 0;
+  if (act) sess().seen[key] = true;
+  if (shelfN !== n){ shelfN = n; const have = act ? (sess().cart[key] || 0) : 0, got = act ? (gradeTrip(trip, sess().cart).units[pr.id] || 0) - have*br.size : 0;
     shelfQty = have || (l ? Math.max(1, Math.ceil(Math.max(0, l.need - got)/br.size - 1e-9)) : 1); }
   const unitP = b => b.price/b.size, u = it.unit, fmtU = v => (v < 1 ? money2(v) : money2(v)) + '/' + (u === 'cups' ? 'cup' : u === 'L' ? 'L' : u === 'kg' ? 'kg' : u.replace(/s$/, ''));
-  const cart = act ? Object.assign({}, errand.cart, {[key]:br.soldOut ? 0 : shelfQty}) : {}, grNow = act ? gradeTrip(trip, cart) : null;
-  const got = act ? gradeTrip(trip, errand.cart).units[pr.id] || 0 : 0, cost = packsCost(br, shelfQty);
-  const seen = act ? it.brands.map((b, i) => [b, i]).filter(([b, i]) => i !== pr.b && errand.seen[pr.id + ':' + i]) : [];
+  const cart = act ? Object.assign({}, sess().cart, {[key]:br.soldOut ? 0 : shelfQty}) : {}, grNow = act ? gradeTrip(trip, cart) : null;
+  const got = act ? gradeTrip(trip, sess().cart).units[pr.id] || 0 : 0, cost = packsCost(br, shelfQty);
+  const seen = act ? it.brands.map((b, i) => [b, i]).filter(([b, i]) => i !== pr.b && sess().seen[pr.id + ':' + i]) : [];
   const chips = [chip(br.size + ' ' + u, ''), chip(money2(br.price), '')].concat(br.deal ? [chip('3 for 2', 'red')] : [], br.tier === 2 ? [chip('+ reputation', 'grn')] : []);
   showModal('shelf', `<div class="mhead" style="--c:${HEX.blu}">${svgIc('box', 30)}<span><small class="ol-sm">${esc(n === 49 ? 'Deals stand' : AISLE_NAME(it.aisle))}</small><span class="ol">${esc(it.name)}</span></span>
       ${l ? `<span class="mh-chips">${chip('Need ≈ ' + l.need + ' ' + u)}${chip('In trolley ' + Math.round(got*10)/10 + ' ' + u)}</span>` : `<span class="mh-chips">${chip('Not on your list')}</span>`}</div>
@@ -1144,21 +1202,21 @@ function showShelf(n){
         <span class="eq-l">${shelfQty === 1 ? 'pack' : 'packs'} = <b>${Math.round(shelfQty*br.size*10)/10} ${u}</b></span></div>
       <div class="tiles">${tile('Cost', money2(cost), 'red')}${tile('Budget left', money2(trip.budget - grNow.spent), trip.budget - grNow.spent < 0 ? 'red' : 'sun')}${tile('Trolley', Math.round(grNow.weight) + ' / ' + trip.cap + ' kg', grNow.over ? 'red' : 'blu')}</div>
       ${grNow.over ? note('Too heavy: home delivery ' + money2(trip.delivery) + ' at the till.', 'red') : ''}`}
-      <div class="foot">${act && !br.soldOut ? `<button class="btn primary big" data-m="sput">${errand.cart[key] ? 'Change to ' + shelfQty : 'Put ' + shelfQty + ' in the trolley'}</button>${errand.cart[key] ? `<button class="btn" data-m="srem">Remove</button>` : ''}` : ''}<button class="btn" data-m="sback">Back</button></div>
+      <div class="foot">${act && !br.soldOut ? `<button class="btn primary big" data-m="sput">${sess().cart[key] ? 'Change to ' + shelfQty : 'Put ' + shelfQty + ' in the trolley'}</button>${sess().cart[key] ? `<button class="btn" data-m="srem">Remove</button>` : ''}` : ''}<button class="btn" data-m="sback">Back</button></div>
       <p class="help">Compare price per ${u === 'cups' ? 'cup' : u.replace(/s$/, '')}, not per pack.</p></div>`);
 }
 function shelfClick(t){
   const trip = mktTrip(), pr = trip.bays[shelfN], key = pr.id + ':' + pr.b;
   if (t.dataset.q){ shelfQty = Math.max(1, Math.min(99, shelfQty + +t.dataset.q)); modalKind = null; return showShelf(shelfN); }
-  if (t.dataset.m === 'sput'){ errand.cart[key] = shelfQty; refreshBasket(); renderErrand(); hideModal(); shelfN = 0; return; }
-  if (t.dataset.m === 'srem'){ delete errand.cart[key]; refreshBasket(); renderErrand(); hideModal(); shelfN = 0; return; }
+  if (t.dataset.m === 'sput'){ sess().cart[key] = shelfQty; refreshBasket(); renderErrand(); hideModal(); shelfN = 0; return; }
+  if (t.dataset.m === 'srem'){ delete sess().cart[key]; refreshBasket(); renderErrand(); hideModal(); shelfN = 0; return; }
   if (t.dataset.m === 'sback'){ hideModal(); shelfN = 0; }
 }
 /* The checkout: which till (queue time) and how to pay. */
 function tillDays(trip, i){ return i < 2 ? 0.1 + trip.tills[i]*0.4 : 0.15; }
 function showCheckout(lane){
   if (!shopping()) return toast(errand && errand.step === 'carry' ? 'Paid already. Take it to the café' : 'Nothing to pay for');
-  const g = DB.game, trip = errand.trip, gr = gradeTrip(trip, errand.cart);
+  const g = DB.game, trip = sess().trip, gr = gradeTrip(trip, sess().cart);
   if (!gr.lines.length) return toast('Your trolley is empty');
   if (lane !== undefined) tillLane = lane;
   const selfOk = gr.lines.length <= 6; if (tillLane === 2 && !selfOk) tillLane = 1;
@@ -1167,7 +1225,7 @@ function showCheckout(lane){
   const L = (i, nm, chipsHtml, dis) => `<button type="button" class="lane" data-lane="${i}" aria-pressed="${tillLane === i}" ${dis ? 'disabled' : ''}><b>${nm}</b><span class="chips">${chipsHtml}</span></button>`;
   const dd = d => d < 0.3 ? 'quick' : '≈ ' + (Math.round(d*2)/2 || 0.5) + ' day' + (d > 1.1 ? 's' : '');
   const short = !payTrade && g.bs.cash < total;
-  showModal('till', `<div class="mhead" style="--c:${HEX.grn}">${svgIc('cart', 30)}<span class="ol">Checkout</span><span class="mh-chips">${chip('Day ' + Math.ceil(live ? live.day : 0) + ' · beans out by day ' + errand.v.out)}</span></div>
+  showModal('till', `<div class="mhead" style="--c:${HEX.grn}">${svgIc('cart', 30)}<span class="ol">Checkout</span><span class="mh-chips">${chip(stock ? 'Stock up · spare lasts 2 months' : 'Day ' + Math.ceil(live ? live.day : 0) + ' · due by day ' + errand.v.out)}</span></div>
     <div class="mbody till-b"><div class="till-l"><h3 class="eh">Which till?</h3>
       ${L(0, 'Till 1', chip(trip.tills[0] + ' waiting', trip.tills[0] > 1 ? 'red' : '') + chip(dd(tillDays(trip, 0))))}
       ${L(1, 'Till 2', chip(trip.tills[1] + ' waiting', trip.tills[1] > 1 ? 'red' : '') + chip(dd(tillDays(trip, 1))))}
@@ -1186,19 +1244,25 @@ function tillClick(t){
   if (t.dataset.pay){ payTrade = t.dataset.pay === 'trade'; modalKind = null; return showCheckout(); }
   if (t.dataset.m === 'tback'){ hideModal(); return; }
   if (t.dataset.m === 'tpay'){
-    const trip = errand.trip, gr = gradeTrip(trip, errand.cart), fee = gr.over ? trip.delivery : 0;
+    const trip = sess().trip, gr = gradeTrip(trip, sess().cart), fee = gr.over ? trip.delivery : 0;
+    if (stock){   // stocking up: pay, and the key supply waits as spare stock
+      const g = DB.game, r = buySpare(g, trip, gr, payTrade);
+      if (live){ live.day = Math.min(29.9, live.day + tillDays(trip, tillLane)); const pj = project(g); if (!pj.err) rebase(live, pj); }
+      hideModal(); stock = null; holdTrolley(false); renderErrand(); save(); updateHud();
+      return toast(r.qty ? `Stocked up: ${Math.round(r.qty)} ${trip.items[trip.key].unit} spare` : 'Paid');
+    }
     errand.paid = {gr, fee, trade:payTrade};
     if (live) live.day = Math.min(29.9, live.day + tillDays(trip, tillLane));
     hideModal(); errand.step = 'carry'; holdTrolley(false); holdCrate(true);
     const i = targets.indexOf(errand.tgt); if (i >= 0) targets.splice(i, 1);
     errand.tgt = {errand:'deliver', name:bizName(), verb:'Deliver the shopping', door:bizSlot.door, r:3.4}; targets.unshift(errand.tgt); setBeacon(bizSlot.door);
-    renderErrand(); toast(fee ? 'Paid. The rest comes by van.' : 'Paid. Take it to the café.');
+    renderErrand(); toast(fee ? 'Paid. The rest comes by van.' : 'Paid. Take it to ' + BIZ_PLACE[DB.game.biz] + '.');
   }
 }
 /* The trip's grade as the engine's errand result. */
 function tripRes(arrive){
   const p = errand.paid, gr = p.gr;
-  return {arrive, qty:gr.beansKg, spent:Math.round((gr.spent + p.fee)*100)/100, missing:gr.missing, premium:gr.premium, value:gr.value, complete:gr.complete, trade:p.trade};
+  return {arrive, qty:gr.keyQty, spent:Math.round((gr.spent + p.fee)*100)/100, missing:gr.missing, premium:gr.premium, value:gr.value, complete:gr.complete, trade:p.trade};
 }
 /* "Missed" on the result card: the list item where price per unit would have saved most. */
 function tripMissed(trip, gr){
@@ -1510,7 +1574,7 @@ function frame(now){
       if (Math.abs(diff) < 0.9) camYaw += diff*(1 - Math.exp(-dt*0.9)); } }
   animatePerson(player, T, moving);
   // pedestrians
-  liveTick(dt); autoTick(dt);
+  liveTick(dt); autoTick(dt); samTick(dt);
   updateWalkers(dt); updateSky(dt); if (!inside){ updateWeather(dt); updateTraffic(dt); updateCompanions(dt); }
   customers.forEach((c, i) => { if (c.visible) c.position.y = Math.abs(Math.sin(T*2 + i))*0.05; });
   if (inside) iPeople.forEach(g => { if (!g.userData.seated) g.position.y = Math.abs(Math.sin(T*1.6 + g.userData.t))*0.03; });
@@ -1804,7 +1868,7 @@ function enterInterior(){
 }
 function leaveInterior(){
   inside = false; nearTarget = null; scene.add(player);
-  const mk = iKind === 'market' && marketSlot; iKind = 'biz'; holdTrolley(false);
+  const mk = iKind === 'market' && marketSlot; iKind = 'biz'; holdTrolley(false); if (stock){ stock = null; renderErrand(); }
   if (mk){ const d = marketSlot.door; player.position.set(d.x - 0.8, 0, d.z); player.rotation.y = -Math.PI/2; camYaw = -Math.PI/2; camLook = null; camPos.set(d.x - 16, 14, d.z); return; }
   const d = bizSlot ? bizSlot.door : {x:0, z:6}; player.position.set(d.x, 0, d.z + 0.8); player.rotation.y = 0; camYaw = 0; camLook = null; camPos.set(d.x, 14, d.z + 16);
 }
@@ -2343,6 +2407,6 @@ if (!webgl){
   if (!DB.game || (!isTy(DB.game) && DB.game.status !== 'playing')) showStart();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
-window.__town = {city:() => ({npcs, sitters, DOORS, weatherKind, lampGlows, skyline, setDay:v => { dayT = v; }, setWeather}), cam:() => ({yaw:camYaw, pitch:camPitch, pos:camera.position.clone()}), DB:() => DB, runMonth, doRun, hideModal, market:() => ({marketSlot, iKind, pushing, trip:mktTrip()}), enterMarket, showShelf, showCheckout, errand:() => errand, startErrand, finishErrand, errandAct, shopSlot, fixHazard, showStart, showNewCo, useSlot, showRescue, showYear, showMilestone, doUpgrade, live:() => live, setSpeed, skipLive, answerMoment, showMoment, chooseEvent:answerEvent, startGame, openPanel, closePanel, openLesson, openStation, showEvent, showResult, showSetup, player:() => player, targets, MODELS, tryModelFile, slots:() => ({bldgs, bizSlot, people, trees, props}),
+window.__town = {city:() => ({npcs, sitters, DOORS, weatherKind, lampGlows, skyline, setDay:v => { dayT = v; }, setWeather}), cam:() => ({yaw:camYaw, pitch:camPitch, pos:camera.position.clone()}), DB:() => DB, runMonth, doRun, hideModal, sam:() => sam, stock:() => stock, sendSam, market:() => ({marketSlot, iKind, pushing, trip:mktTrip()}), enterMarket, showShelf, showCheckout, errand:() => errand, startErrand, finishErrand, errandAct, shopSlot, fixHazard, showStart, showNewCo, useSlot, showRescue, showYear, showMilestone, doUpgrade, live:() => live, setSpeed, skipLive, answerMoment, showMoment, chooseEvent:answerEvent, startGame, openPanel, closePanel, openLesson, openStation, showEvent, showResult, showSetup, player:() => player, targets, MODELS, tryModelFile, slots:() => ({bldgs, bizSlot, people, trees, props}),
   interior:() => ({inside, iRoom, iPeople, iDyn, inTargets, iBounds, iObstacles}), enterInterior, exitInterior, streetPlaced, interact, near:() => nearTarget, traffic:() => ({cars, occupied, busDwell}), stepCity:(n, dt) => { for (let i = 0; i < n; i++){ T += dt; updateWalkers(dt); updateTraffic(dt); updateCompanions(dt); } }, view:(x, z, yaw, pitch, zm) => { player.position.set(x, 0, z); camYaw = yaw; camPitch = pitch; zoom = zm; camManual = T + 1e6; }, city4:() => ({parkOn, parkGroup, billboard, construction, foodTruck, skyModels, companions})};
 })();
