@@ -98,9 +98,13 @@ Also keep the **order** in which the engine draws random numbers. Each `R()` cal
 | `momentView(g)`, `chooseMoment(g, i)` | The moment's card as plain data (title, text, choices with effect chips, `safe` = the cautious choice auto-run takes), and the answer. Effects that last "the rest of the month" scale with the days left |
 | `resolveErrand(g, res)` | Finishes an errand moment (`momentView(g).errand` is `'shop'` or `'inspect'`) with what happened in the town: `{arrive, qty, sup}` for the bean run, `{found, late}` for the inspection, or `null` if ignored. Returns the graded result (stars, lost days, lost sales, cost, what ignoring would have cost) |
 | `assistantErrand(g)` | The café assistant (decision `assistant`, Level III+) does the bean run instead of you |
-| `beanNeed(g, day)` | Bags of beans needed from `day` to the end of the month (for the shop window) |
+| `beanNeed(g, day)` | Kilograms of beans needed from `day` to the end of the month |
+| `shopTrip(g, moment)` | The supermarket trip for an errand: a random list for the business, every product's brands with random prices and pack sizes, one list item's best-value brand sold out, one 3-for-2 deal, which brand is on which shelf bay (`shelf_1`–`shelf_49`), the budget, the 30 kg trolley limit, the till queues and the delivery fee |
+| `gradeTrip(trip, cart)`, `packsCost(brand, packs)`, `bestCost(trip, id, need)` | Score a trolley (`cart` = `{"<item>:<brand>": packs}`): spent, weight, what's missing, premium brands, and value against the cheapest way to buy the list. The page sends the result to `resolveErrand` as `{arrive, qty, spent, missing, premium, value, complete, trade}` |
 | `daySplit(g)` | 30 weights (adding up to 1) that spread the month's sales over its days, for the time-lapse only |
 | `goalKey(g)`, `valuation(g)`, `stake(g)`, `ownership(g)`, `loanLimit(g)` | Numbers for the HUD and report |
+
+**The supermarket:** the bean run sends you to the supermarket in the east district (`place:supermarket` outside, `interior:supermarket` inside). Push a trolley, look at each shelf bay (one brand per bay, so comparing prices means walking), pay at a till (queues cost time; trade account from Level IV) and carry it back. All prices, stock and grading come from `shopTrip` and `gradeTrip`.
 
 **Errands:** in the café, some moments are errands played in the town. The clock slows to 1 day every 5 seconds, a beacon marks the Corner Shop, and you buy beans there and carry the crate to the café; or you go inside and fix 3 hazards in 30 seconds before the inspector comes. The engine does all the grading in `resolveErrand`, so a Roblox version only has to report the arrival day, the bags and the supplier, or how many hazards were fixed.
 

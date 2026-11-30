@@ -651,11 +651,12 @@ const MOMENTS = [
    when the town can't be played, and by the tests): "Sort it out" counts as
    done the day after, "Ignore" takes the full damage. Grading lives here, so the
    page and a Roblox port grade the same way. */
-const BEAN = {cups:200, budget:9, premium:14};
+const BEAN = {cups:160, budget:10.8, premium:16};   // per kg of beans
 const cupsPerDay = g => g.last && g.last.cust ? g.last.cust/30 : 120;
-/* Bags needed to last from `day` to the end of the month. */
+/* Kilograms of beans needed to last from `day` to the end of the month. */
 const beanNeed = (g, day) => Math.max(1, Math.ceil(cupsPerDay(g)*(30 - day)/BEAN.cups));
-/* res for 'shop': {arrive (day), qty, sup:'budget'|'premium'} or null (ignored).
+/* res for 'shop': {arrive (day), qty (kg of beans), sup:'budget'|'premium'}, or a supermarket trip
+   {arrive, qty, spent, missing:[ids], premium (count), value (0-1), complete, trade?}, or null (ignored).
    res for 'inspect': {found (0-3), late?} or null. Returns the graded result. */
 function errandOutcome(g, m, mo, res){
   const E = g.env, out = mo.day + m.due, perDay = g.last ? g.last.rev/30 : cupsPerDay(g)*(g.dec.price || 5);   // sales a day (first month: an estimate)
@@ -666,12 +667,16 @@ function errandOutcome(g, m, mo, res){
     else {
       const late = Math.max(0, res.arrive - out), lasts = res.arrive + res.qty*BEAN.cups/cupsPerDay(g), short = Math.max(0, 30 - lasts);
       lost = Math.min(30 - out, late + short);
-      r.cost = res.qty*BEAN[res.sup]*E.cost; charge(g, r.cost, 'Beans from the corner shop');
-      if (res.sup === 'premium') mA(g, 'rep', 0.04);
+      const trip = res.spent !== undefined, miss = (res.missing || []).length;
+      r.cost = trip ? res.spent : res.qty*BEAN[res.sup || 'budget']*E.cost;
+      if (res.trade) g.later.push({at:g.month + 2, amt:r.cost, label:'Supermarket trade account', text:'You paid last month’s supermarket bill.'});
+      else charge(g, r.cost, trip ? 'Supermarket shopping' : 'Beans');
+      if (trip) mA(g, 'rep', 0.02*Math.min(3, res.premium || 0)); else if (res.sup === 'premium') mA(g, 'rep', 0.04);
+      if (miss){ addMod(g, {k:'demand', m:1 - 0.03*miss*(30 - res.arrive)/30, left:1}); mA(g, 'rep', -0.02*miss); }
       if (lost > 0) mA(g, 'rep', -0.02*Math.min(lost, 5));
       const need = beanNeed(g, res.arrive);
-      Object.assign(r, {late, qty:res.qty, need, sup:res.sup, arrive:res.arrive});
-      r.stars = [late === 0, res.qty >= need && res.qty <= Math.ceil(need*1.3), res.sup === 'premium'];
+      Object.assign(r, {late, qty:res.qty, need, sup:res.sup, arrive:res.arrive, trip, missing:res.missing || [], value:res.value, complete:res.complete, premium:res.premium || 0});
+      r.stars = trip ? [late === 0, !!res.complete, (res.value || 0) >= 0.9] : [late === 0, res.qty >= need && res.qty <= Math.ceil(need*1.3), res.sup === 'premium'];
     }
     r.lost = Math.round(lost*10)/10;
     if (lost > 0) addMod(g, {k:'demand', m:Math.max(0, 1 - lost/30), left:1});
@@ -686,8 +691,8 @@ function errandOutcome(g, m, mo, res){
   return r;
 }
 const ERRANDS = [
-  {id:'beanrun', biz:['cafe'], min:2, w:2, errand:'shop', due:4, title:'Beans running low', text:(g, mo) => `Out by day ${mo.day + 4}.`, safe:0, choices:[
-    {l:'Sort it out', chips:() => [['Corner shop', 'blu'], ['No lost sales', 'grn']], s:'ops', do(g, R, f, mo){ const a = mo.day + 1; errandOutcome(g, this.m, mo, {arrive:a, qty:beanNeed(g, a), sup:'budget'}); return 'You restocked from the corner shop.'; }},
+  {id:'beanrun', biz:['cafe'], min:2, w:2, errand:'shop', due:6, title:'Beans running low', text:(g, mo) => `Out by day ${mo.day + 6}.`, safe:0, choices:[
+    {l:'Sort it out', chips:() => [['Supermarket', 'blu'], ['No lost sales', 'grn']], s:'ops', do(g, R, f, mo){ const a = mo.day + 1; errandOutcome(g, this.m, mo, {arrive:a, qty:beanNeed(g, a), sup:'budget'}); return 'You restocked at the supermarket.'; }},
     {l:'Ignore', chips:() => [['Out of stock', 'red'], ['Reputation drops', 'red']], s:'ops', do(g, R, f, mo){ errandOutcome(g, this.m, mo, null); return 'The café ran out of coffee beans.'; }}]},
   {id:'inspection', biz:['cafe'], min:2, w:2, errand:'inspect', due:4, title:'Health inspection', text:(g, mo) => `The inspector comes on day ${mo.day + 4}.`, safe:0, choices:[
     {l:'Get ready', chips:() => [['Find 3 hazards', 'blu'], ['Pass', 'grn']], s:'law', do(g, R, f, mo){ errandOutcome(g, this.m, mo, {found:3}); return 'You passed the inspection.'; }},
@@ -706,6 +711,100 @@ function resolveErrand(g, res){
   g.news.push({t:m.title, p:msg, s:m.choices[0].s});
   return r;
 }
+/* ---------- The supermarket: a random shopping trip ----------
+   shopTrip() makes the trip for an errand: a list for your business, every
+   product with 2-3 brands at random prices and pack sizes (so the cheapest pack
+   is not always the cheapest per unit), one list item's best-value brand sold
+   out, one "3 for 2" deal, a budget, a trolley limit and the till queues. Bays
+   (the interior's shelf_1..49) hold one brand each, shuffled within their aisle. gradeTrip()
+   scores a trolley against it. Pure and seeded, so a port gets the same shop. */
+const SHOP_ITEMS = {
+  // id: [name, unit, kg per unit, product model, aisle (1-4 units, 5 chiller, 6 produce), brands [name, pack size, price, tier 0-2]]
+  beans:   ['Coffee beans', 'kg', 1, 'coffee-beans', 1, [['Bean Basics', 0.5, 5.4, 0], ['Daily Grind', 1, 11.5, 1], ['Highland Gold', 1, 16, 2]]],
+  syrup:   ['Vanilla syrup', 'bottles', 0.8, 'syrup-bottle', 1, [['Syrupy', 1, 6, 0], ['Velvet Pour', 1, 8.5, 2]]],
+  cups:    ['Paper cups', 'cups', 0.01, 'paper-cups', 2, [['CupCo', 50, 4.6, 0], ['EcoCup', 100, 8.5, 1], ['Barista Pro', 100, 12, 2]]],
+  sugar:   ['Sugar', 'kg', 1, 'sugar-sack', 2, [['Pantry', 1, 1.6, 0], ['Sweet & Co', 2, 3.4, 1], ['Cane Gold', 1, 3.2, 2]]],
+  paper:   ['Printer paper', 'reams', 2.5, 'paper-ream', 3, [['OfficeOne', 1, 4.5, 0], ['Brightwhite', 1, 6.5, 2]]],
+  ink:     ['Ink cartridges', 'packs', 0.2, 'ink-cartridges', 3, [['InkWell', 1, 18, 0], ['TrueColour', 1, 29, 2]]],
+  boxes:   ['Shipping boxes', 'boxes', 0.3, 'shipping-boxes', 3, [['BoxIt', 10, 9, 0], ['SturdyShip', 10, 14, 2]]],
+  tape:    ['Packing tape', 'rolls', 0.2, 'packing-tape', 3, [['StickFast', 3, 4.2, 0], ['ProSeal', 3, 6.9, 2]]],
+  wrap:    ['Bubble wrap', 'rolls', 1, 'bubble-wrap', 3, [['PopRoll', 1, 7.5, 0], ['SafePack', 1, 11, 2]]],
+  spray:   ['Cleaning spray', 'bottles', 0.6, 'cleaning-spray', 4, [['Sparkle', 1, 2.9, 0], ['PureClean', 1, 4.8, 2]]],
+  carton:  ['Kitchen roll', 'packs', 0.8, 'plain-carton', 4, [['Basics', 1, 3.5, 0], ['SoftPlus', 1, 5.2, 2]]],
+  milk:    ['Milk', 'L', 1, 'milk-carton', 5, [['FreshFarm', 1, 1.1, 0], ['Meadow', 2, 2.3, 1], ['Alpine', 1, 1.7, 2]]],
+  pastries:['Pastries', 'boxes', 0.5, 'pastry-box', 5, [['Bakehouse', 1, 7, 0], ['Patisserie', 1, 11, 2]]],
+  fruit:   ['Fruit', 'crates', 3, 'fruit-crate', 6, [['Orchard', 1, 9, 0], ['Sunny Farms', 1, 13, 2]]],
+  // Not on any list yet: they fill the other bays, so you have to look.
+  tea:     ['Tea', 'boxes', 0.2, 'plain-carton', 1, [['Leafy', 1, 3.5, 0], ['Royal Leaf', 1, 5.5, 2]]],
+  cocoa:   ['Hot chocolate', 'tins', 0.5, 'sugar-sack', 1, [['Cocoa Co', 1, 4.2, 0], ['Velvet Cocoa', 1, 6.4, 2]]],
+  flour:   ['Flour', 'kg', 1, 'sugar-sack', 2, [['Miller', 1, 1.2, 0], ['Stone Mill', 1, 2.1, 2]]],
+  napkins: ['Napkins', 'packs', 0.3, 'paper-cups', 2, [['Wipe', 1, 2.5, 0], ['Linen Touch', 1, 4.1, 2]]],
+  binbags: ['Bin bags', 'rolls', 0.3, 'plain-carton', 4, [['Toss', 1, 2.2, 0], ['Heavy Duty', 1, 3.9, 2]]],
+  sponges: ['Sponges', 'packs', 0.1, 'plain-carton', 4, [['Scrub', 1, 1.8, 0], ['Soft Touch', 1, 2.9, 2]]],
+};
+const SHOP_LIST = {cafe:['milk', 'cups', 'sugar', 'syrup', 'pastries']};   // extras that can join the café's beans
+const SHOP_AISLES = ['Coffee & tea', 'Cups & baking', 'Office & post', 'Household', 'Chiller', 'Fresh fruit'];
+const SHOP_BAYS = {1:[1, 10], 2:[11, 20], 3:[21, 30], 4:[31, 40], 5:[41, 45], 6:[46, 48]};   // aisle -> shelf_N range; shelf_49 is the deals stand
+const SHOP_CAP = 30, SHOP_COLS = [0xFF6B5A, 0x3A86FF, 0x2ECC71, 0xF4C430, 0x9B59B6, 0x1F2430, 0xE74C3C, 0x7CC8FF];
+const r2 = v => Math.round(v*100)/100;
+function shopTrip(g, mo){
+  const R = rng(g.seed*991 + g.month*53 + (mo ? mo.day : 0)*7 + 17), E = g.env, day = mo ? mo.day : 10;
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(R()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const items = {};
+  Object.entries(SHOP_ITEMS).forEach(([id, [name, unit, kg, model, aisle, brands]], ii) => {
+    items[id] = {id, name, unit, kg, model, aisle, brands:brands.map(([n, size, price, tier], bi) => {
+      let s = size, p = price*(0.85 + 0.35*R());
+      if (R() < 0.3){ s = size*2; p = p*2*(0.8 + 0.25*R()); }             // a bulk pack: not always the better deal
+      return {n, size:s, price:r2(p*E.cost), tier, col:SHOP_COLS[(ii*3 + bi) % SHOP_COLS.length]}; })};
+  });
+  const extras = shuffle(SHOP_LIST[g.biz] || SHOP_LIST.cafe).slice(0, 2 + Math.floor(R()*3));
+  const need = {beans:beanNeed(g, day), milk:6 + Math.floor(R()*10), cups:100*(2 + Math.floor(R()*3)), sugar:2 + Math.floor(R()*4), syrup:2 + Math.floor(R()*2), pastries:3 + Math.floor(R()*4)};
+  const list = ['beans'].concat(extras).map(id => ({id, need:need[id] || 2}));
+  // One list item's best-value brand is sold out; one brand somewhere has 3 for 2.
+  const so = list[1 + Math.floor(R()*(list.length - 1))].id, unitP = b => b.price/b.size;
+  const soB = items[so].brands.reduce((best, b, i, a) => unitP(b) < unitP(a[best]) ? i : best, 0); items[so].brands[soB].soldOut = true;
+  const dealId = list[Math.floor(R()*list.length)].id, dealB = Math.floor(R()*items[dealId].brands.length);
+  if (!items[dealId].brands[dealB].soldOut) items[dealId].brands[dealB].deal = true;
+  // Shelves: every brand gets its own bay somewhere in its aisle, so comparing prices means walking.
+  const bays = {};
+  for (const [a, [lo, hi]] of Object.entries(SHOP_BAYS)){
+    const pairs = shuffle(Object.values(items).filter(it => it.aisle === +a).flatMap(it => it.brands.map((_, b) => ({id:it.id, b})))), slots = shuffle(Array.from({length:hi - lo + 1}, (_, i) => lo + i));
+    slots.forEach((n, i) => bays[n] = pairs[i % pairs.length]);
+  }
+  bays[49] = {id:dealId, b:dealB};
+  const t = {day, list, items, bays, soldOut:{id:so, b:soB}, deal:{id:dealId, b:dealB}, cap:SHOP_CAP, tills:[1 + Math.floor(R()*3), Math.floor(R()*3)], delivery:r2(15*E.cost)};
+  t.best = r2(list.reduce((s, l) => s + bestCost(t, l.id, l.need), 0));
+  t.budget = Math.ceil(t.best*1.25/10)*10;
+  return t;
+}
+/* What `packs` packs of brand b cost (3 for 2 when it has the deal). */
+const packsCost = (br, packs) => r2((br.deal ? packs - Math.floor(packs/3) : packs)*br.price);
+/* The cheapest way to get `need` units of an item from what is on the shelves. */
+function bestCost(t, id, need){
+  let best = Infinity;
+  for (const br of t.items[id].brands){ if (br.soldOut) continue;
+    const n = Math.ceil(need/br.size - 1e-9); best = Math.min(best, packsCost(br, n));
+    if (br.deal) best = Math.min(best, packsCost(br, Math.ceil(n/3)*3)); }
+  return best === Infinity ? 0 : best;
+}
+/* Score a trolley. cart: {"<item>:<brand>": packs}. */
+function gradeTrip(t, cart){
+  const units = {}, out = {spent:0, weight:0, lines:[], premium:0, missing:[]};
+  for (const [k, packs] of Object.entries(cart)){ if (!(packs > 0)) continue;
+    const [id, b] = k.split(':'), it = t.items[id], br = it && it.brands[+b]; if (!br || br.soldOut) continue;
+    const cost = packsCost(br, packs); units[id] = (units[id] || 0) + packs*br.size;
+    out.spent += cost; out.weight += packs*br.size*it.kg; out.lines.push({id, b:+b, packs, cost, n:br.n, deal:!!br.deal && packs >= 3});
+    if (br.tier === 2 && t.list.some(l => l.id === id)) out.premium++; }
+  out.spent = r2(out.spent); out.weight = Math.round(out.weight*10)/10;
+  for (const l of t.list) if ((units[l.id] || 0) < l.need*0.95) out.missing.push(l.id);
+  out.complete = !out.missing.length;
+  const got = t.list.filter(l => !out.missing.includes(l.id)).reduce((s, l) => s + bestCost(t, l.id, l.need), 0);
+  out.value = out.spent > 0 ? Math.min(1, got/out.spent) : 0;
+  out.beansKg = units.beans || 0; out.units = units;
+  out.over = out.weight > t.cap; out.overBudget = out.spent > t.budget;
+  return out;
+}
+
 /* Your assistant (café, Level III+, decision `assistant`) does the bean run:
    back the day after usually, a day late about one time in five. */
 const hasAssistant = g => g.biz === 'cafe' && FEAT(g.level).seg && !!g.dec.assistant;
