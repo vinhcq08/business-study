@@ -1141,7 +1141,7 @@ function fillMarket(){
     const pr = trip.bays[e.i]; if (!pr) continue;
     const it = trip.items[pr.id], br = it.brands[pr.b];
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(e.q), right = new THREE.Vector3(1, 0, 0).applyQuaternion(e.q);
-    inTargets.push({shop:'bay', n:e.i, id:pr.id, name:it.name, verb:br.soldOut ? it.name + ': sold out' : it.name + ' · ' + br.n, door:{x:e.p.x + fwd.x*0.8, z:e.p.z + fwd.z*0.8}, r:0.8, p:e.p.clone(), fwd, right});
+    inTargets.push({shop:'bay', n:e.i, id:pr.id, img:{model:it.model, col:br.col, out:!!br.soldOut}, name:it.name, verb:br.soldOut ? it.name + ': sold out' : it.name + ' · ' + br.n, door:{x:e.p.x + fwd.x*0.8, z:e.p.z + fwd.z*0.8}, r:0.8, p:e.p.clone(), fwd, right});
     if (br.soldOut) continue;
     const pm = pickModel(['product:' + it.model], 0); if (!pm) continue;
     const w = Math.max(0.12, pm.box.max.x - pm.box.min.x) + 0.05, k = Math.max(1, Math.min(6, Math.floor(1.1/w)));
@@ -1606,6 +1606,40 @@ function interact(){ const t = nearTarget; if (!t) return;
   if (t.id === 'desk' && interiorModel()) return enterInterior();
   openPanel(t.id); }
 $('#bAct').onclick = interact;
+/* The action button: its words, and at a supermarket shelf a picture of the product. */
+function setPrompt(t){
+  $('#bTxt').textContent = t.verb || (t.rival ? 'Look at ' + t.name : 'Enter ' + t.name);
+  const im = $('#bImg'), src = t.img ? productThumb(t.img.model, t.img.col) : '';
+  im.hidden = !src; if (!src) return;
+  im.src = src; im.classList.toggle('out', t.img.out);
+  im.classList.remove('pop'); void im.offsetWidth; im.classList.add('pop');   // replay the pop for each new shelf
+}
+/* A small picture of a product, drawn once from its 3D model in its brand colour (a coloured pack if there is no model). */
+const thumbs = {};
+let thumbRig = null;
+function productThumb(model, col){
+  const key = model + ':' + col; if (thumbs[key]) return thumbs[key];
+  const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const cx = cv.getContext('2d');
+  const pm = pickModel(['product:' + model], 0);
+  if (!pm || !renderer){
+    cx.fillStyle = '#' + col.toString(16).padStart(6, '0'); cx.strokeStyle = '#1F2430'; cx.lineWidth = 8;
+    cx.beginPath(); cx.roundRect ? cx.roundRect(30, 18, 68, 92, 12) : cx.rect(30, 18, 68, 92); cx.fill(); cx.stroke();
+    return (thumbs[key] = cv.toDataURL());
+  }
+  if (!thumbRig){ const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xFFFFFF, 0xB0B6C4, 0.9));
+    const d = new THREE.DirectionalLight(0xFFFFFF, 0.75); d.position.set(2, 3, 4); sc.add(d);
+    thumbRig = {sc, cam:new THREE.PerspectiveCamera(30, 1, 0.01, 50), rt:new THREE.WebGLRenderTarget(S, S), px:new Uint8Array(S*S*4)}; }
+  const {sc, cam, rt, px} = thumbRig, o = cloneModel(pm, {paint:col}); sc.add(o);
+  const box = new THREE.Box3().setFromObject(o), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), r = Math.max(sz.x, sz.y, sz.z)*0.62;
+  const dist = r/Math.tan(THREE.MathUtils.degToRad(15))*1.05; cam.position.set(c.x + dist*0.42, c.y + dist*0.3, c.z + dist*0.86); cam.lookAt(c);
+  const oldC = renderer.getClearColor(new THREE.Color()), oldA = renderer.getClearAlpha(), oldT = renderer.getRenderTarget();
+  renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sc, cam);
+  renderer.readRenderTargetPixels(rt, 0, 0, S, S, px); renderer.setRenderTarget(oldT); renderer.setClearColor(oldC, oldA); sc.remove(o);
+  const img = cx.createImageData(S, S);
+  for (let y = 0; y < S; y++) img.data.set(px.subarray((S - 1 - y)*S*4, (S - y)*S*4), y*S*4);   // the GPU's rows run bottom-up
+  cx.putImageData(img, 0, 0);
+  return (thumbs[key] = cv.toDataURL());
+}
 function collide(p){
   for (const b of obstacles){ if (!b.on) continue; const cx = clamp(p.x, b.minX, b.maxX), cz = clamp(p.z, b.minZ, b.maxZ), dx = p.x - cx, dz = p.z - cz, d2 = dx*dx + dz*dz, r = 0.45;
     if (d2 < r*r){ if (d2 > 1e-6){ const d = Math.sqrt(d2); p.x = cx + dx/d*r; p.z = cz + dz/d*r; } else { const opts = [[b.minX - r, p.z], [b.maxX + r, p.z], [p.x, b.minZ - r], [p.x, b.maxZ + r]]; opts.sort((a, c) => Math.hypot(a[0]-p.x, a[1]-p.z) - Math.hypot(c[0]-p.x, c[1]-p.z)); p.x = opts[0][0]; p.z = opts[0][1]; } } }
@@ -1656,7 +1690,7 @@ function frame(now){
     if (on){ bayHi.position.copy(best.p).addScaledVector(best.fwd, 0.32); bayHi.position.y = best.p.y; bayHi.rotation.set(0, Math.atan2(best.fwd.x, best.fwd.z), 0); } }
   if (bayHi && bayHi.visible){ const ar = bayHi.getObjectByName('arrow'); ar.position.y = 2.75 + Math.sin(T*5)*0.1; ar.rotation.y += dt*3; }
   bayTags.forEach(tg => { if (tg.visible){ tg.position.y = tg.userData.y + Math.sin(T*3)*0.08; tg.rotation.y += dt*2; } });
-  if (best !== nearTarget){ nearTarget = best; const pr = $('#prompt'); pr.hidden = !best || busy; if (best) $('#bAct').textContent = best.verb || (best.rival ? 'Look at ' + best.name : 'Enter ' + best.name); }
+  if (best !== nearTarget){ nearTarget = best; const pr = $('#prompt'); pr.hidden = !best || busy; if (best) setPrompt(best); }
   else $('#prompt').hidden = !best || busy;
   // speech bubble near your business
   if (bubble && bizSlot && inside) bubble.visible = false;

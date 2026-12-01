@@ -784,3 +784,12 @@ body.errand-on .live .skip{opacity:.5}
 }
 /* Touch: the action button stays right of the joystick, long shelf names wrap */
 @media (pointer: coarse){ .prompt{max-width:calc(100vw - 170px)} .prompt .btn{font-size:20px;line-height:1.1;min-height:56px;text-align:left} }
+/* The product picture on the action button at a supermarket shelf */
+.prompt .btn .pimg{width:76px;height:76px;margin:-30px 0 -14px;flex:none;background:#FFFFFF;border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);object-fit:contain}
+.prompt .btn .pimg[hidden]{display:none}
+.prompt .btn .pimg.pop{animation:pimg-pop .35s cubic-bezier(.3,1.6,.5,1)}
+.prompt .btn .pimg.out{filter:grayscale(1) opacity(.55)}
+@keyframes pimg-pop{0%{transform:scale(.4) translateY(14px);opacity:0}100%{transform:none;opacity:1}}
+@media (pointer: coarse){ .prompt .btn .pimg{width:62px;height:62px;margin:-26px 0 -10px} }
+@media (prefers-reduced-motion: reduce){ .prompt .btn .pimg.pop{animation:none} }
+.prompt .btn .ptxt{display:inline;background:none;padding:0;font:inherit;color:inherit;letter-spacing:normal;text-transform:none}
