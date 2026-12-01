@@ -21,6 +21,7 @@ function opts(right, wrong, spare){
 const OS = 'https://openstax.org/books/principles-managerial-accounting/pages/';
 const FIN = 'https://openstax.org/books/principles-finance-2e/pages/';
 const MS = 'https://support.microsoft.com/en-us/';
+const FA = 'https://openstax.org/books/principles-financial-accounting/pages/';
 const READ = {
   xl:{t:'Microsoft Excel help', u:MS + 'excel'},
   ref:{t:'Microsoft: relative, absolute and mixed references', u:MS + 'excel/switch-between-relative-absolute-and-mixed-references'},
@@ -39,7 +40,24 @@ const READ = {
   ratios:{t:'OpenStax Principles of Finance 6.1: ratios', u:FIN + '6-1-ratios-condensing-information-into-smaller-pieces'},
   liq:{t:'OpenStax Principles of Finance 6.3: liquidity ratios', u:FIN + '6-3-liquidity-ratios'},
   sol:{t:'OpenStax Principles of Finance 6.4: solvency ratios', u:FIN + '6-4-solvency-ratios'},
-  fin6:{t:'OpenStax Principles of Finance, chapter 6 summary: efficiency and profitability', u:FIN + '6-summary'}
+  fin6:{t:'OpenStax Principles of Finance, chapter 6 summary: efficiency and profitability', u:FIN + '6-summary'},
+  acc:{t:'OpenStax Financial Accounting 4.1: accrual accounting', u:FA + '4-1-explain-the-concepts-and-guidelines-affecting-adjusting-entries'},
+  adj:{t:'OpenStax Financial Accounting 4.2: adjusting entries', u:FA + '4-2-discuss-the-adjustment-process-and-illustrate-common-types-of-adjusting-entries'},
+  accs:{t:'OpenStax Financial Accounting, chapter 4 summary', u:FA + '4-summary'},
+  cb:{t:'OpenStax Managerial Accounting 2.2: cost behaviour', u:OS + '2-2-identify-and-apply-basic-cost-behavior-patterns'},
+  cbs:{t:'OpenStax Managerial Accounting, chapter 2 summary: types of cost', u:OS + '2-summary'},
+  rel:{t:'OpenStax Managerial Accounting 10.1: relevant information for decisions', u:OS + '10-1-identify-relevant-information-for-decision-making'},
+  so:{t:'OpenStax Managerial Accounting 10.2: special orders', u:OS + '10-2-evaluate-and-determine-whether-to-accept-or-reject-a-special-order'},
+  mob:{t:'OpenStax Managerial Accounting 10.3: make or buy', u:OS + '10-3-evaluate-and-determine-whether-to-make-or-buy-a-component'},
+  tvm:{t:'OpenStax Managerial Accounting 11.3: time value of money', u:OS + '11-3-explain-the-time-value-of-money-and-calculate-present-and-future-values-of-lump-sums-and-annuities'},
+  cap:{t:'OpenStax Managerial Accounting 11.5: payback and other methods', u:OS + '11-5-compare-and-contrast-non-time-value-based-methods-and-time-value-based-methods-in-capital-investment-decisions'},
+  npv:{t:'OpenStax Principles of Finance 16.2: net present value', u:FIN + '16-2-net-present-value-npv-method'},
+  irr:{t:'OpenStax Principles of Finance 16.3: internal rate of return', u:FIN + '16-3-internal-rate-of-return-irr-method'},
+  caps:{t:'OpenStax Principles of Finance, chapter 16 summary: capital budgeting', u:FIN + '16-summary'},
+  sdef:{t:'David Skok, SaaS Metrics 2.0: detailed definitions', u:'https://www.forentrepreneurs.com/saas-metrics-2-definitions-2/'},
+  churn:{t:'David Skok, Unlocking the path to negative churn', u:'https://www.forentrepreneurs.com/why-churn-is-critical-in-saas/'},
+  sltv:{t:'David Skok, What’s your true customer lifetime value?', u:'https://www.forentrepreneurs.com/ltv/'},
+  trough:{t:'David Skok, SaaS economics part 1: the cash flow trough', u:'https://www.forentrepreneurs.com/saas-economics-1/'}
 };
 
 const BANK = {};
@@ -155,6 +173,119 @@ BANK.fsa = [
  {k:'case', l:3, r:'fsa', g:() => ({q:'Net income is positive, but cash from operations is negative. A likely reason?', o:opts('Customers owe you more, or you built up stock', ['Depreciation was high', 'You paid a dividend', 'You took out a loan']), why:'Sales on credit and unsold stock count toward profit or tie up cash before any cash arrives. Depreciation adds back; dividends and loans are financing.'})},
  {k:'case', l:3, r:'fin6', g:() => { const RA = pick([200000, 300000]), pa = pick([4, 5]), RB = pick([50000, 80000]), pb = pick([10, 12]);
    return {q:`Shop A: revenue ${$(RA)}, net income ${$(RA*pa/100)}. Shop B: revenue ${$(RB)}, net income ${$(RB*pb/100)}. Which earns more profit per dollar of sales?`, o:opts(`Shop B (${pc(pb)})`, [`Shop A (${pc(pa)})`, 'They are the same', 'Can’t tell without their assets']), why:`Net margin: A ${pc(pa)}, B ${pc(pb)}. A makes more dollars only because it is bigger.`, f:'Net profit margin = net income ÷ revenue'}; }}
+];
+
+/* Financial Accounting */
+BANK.finacct = [
+ {k:'idea', l:1, r:'stm', g:() => ({q:'Which statement shows your profit over a period?', o:opts('The income statement', ['The balance sheet', 'The cash flow statement', 'The bank statement']), why:'The income statement lists revenue and expenses for a month or year. The balance sheet is one day’s snapshot.'})},
+ {k:'idea', l:1, r:'acc', g:() => ({q:'Under accrual accounting, when do you record revenue?', o:opts('When you earn it, even if the customer pays later', ['When the cash arrives', 'When you send a payment reminder', 'At the end of the year']), why:'Accrual accounting matches revenue and costs to the period they belong to, not to when cash moves.'})},
+ {k:'num', l:1, r:'stm', g:() => { const R = pick([80000, 120000, 150000]), C = pick([30000, 40000, 50000]), X = pick([20000, 25000, 35000]);
+   return {q:`Revenue ${$(R)}, cost of goods sold ${$(C)}, other expenses ${$(X)}. Net income?`, o:opts($(R - C - X), [$(R - C), $(R - X), $(R)]), why:`${$(R)} − ${$(C)} − ${$(X)} = ${$(R - C - X)}. ${$(R - C)} is only gross profit.`, f:'Net income = revenue − all expenses'}; }},
+ {k:'num', l:1, r:'stm', g:() => { const L = pick([20000, 35000, 50000]), E = pick([40000, 60000, 90000]);
+   return {q:`A business has ${$(L)} of liabilities and ${$(E)} of owners’ equity. Total assets?`, o:opts($(L + E), [$(L), $(E), $(Math.abs(E - L))], [$(L + E + 10000), $(L*2)]), why:`${$(L)} + ${$(E)} = ${$(L + E)}. Everything you own was paid for by lenders or owners.`, f:'Assets = liabilities + equity'}; }},
+ {k:'num', l:2, r:'adj', g:() => { const P = pick([600, 1200, 2400, 3600]);
+   return {q:`A customer pays ${$(P)} up front for 12 months of software. What do you record as revenue in month 1?`, o:opts($(P/12) + ', and the rest is owed as service (a liability)', [$(P) + ', all of it', '$0 until month 12', $(P) + ' as an asset only']), why:`You earn ${$(P/12)} a month as you deliver. Until then, the prepaid amount is unearned revenue: a liability.`, f:'Revenue each month = amount ÷ months of service'}; }},
+ {k:'idea', l:2, r:'adj', g:() => ({q:'You pay six months of rent in advance. Before it’s used, the prepaid rent is…', o:opts('An asset', ['A liability', 'An expense right away', 'Revenue']), why:'It is a benefit you have paid for but not used yet. Each month, one month of it becomes rent expense.'})},
+ {k:'num', l:2, r:'adj', g:() => { const D = pick([2000, 3000, 5000]), Y = pick([3, 4, 5]), S = pick([0, 1000, 2000]), C = D*Y + S;
+   return {q:`A van costs ${$(C)}, will last ${Y} years and can be sold for ${$(S)} at the end. Straight-line depreciation per year?`, o:opts($(D), [$(C/Y), $((C + S)/Y), $(C - S)], [$(D + 500), $(D - 500)]), why:`(${$(C)} − ${$(S)}) ÷ ${Y} years = ${$(D)} a year.`, f:'Depreciation = (cost − value at the end) ÷ years of use'}; }},
+ {k:'num', l:2, r:'adj', g:() => { const C = pick([20000, 30000, 40000]), D = pick([2000, 4000, 5000]), k = pick([2, 3]);
+   return {q:`Equipment cost ${$(C)} and is depreciated ${$(D)} a year. What is its book value after ${k} years?`, o:opts($(C - D*k), [$(C), $(D*k), $(C - D)], [$(C - D*(k + 1)), $(C + D*k)]), why:`${$(C)} − ${k} × ${$(D)} = ${$(C - D*k)}.`, f:'Book value = cost − depreciation so far'}; }},
+ {k:'idea', l:2, r:'stm', g:() => ({q:'Which of these is NOT an expense on the income statement?', o:opts('Repaying the principal of a loan', ['Interest on the loan', 'Rent', 'Depreciation']), why:'Repaying principal just lowers what you owe (a liability). Only the interest is an expense.'})},
+ {k:'idea', l:1, r:'accs', g:() => ({q:'In double-entry bookkeeping, every transaction…', o:opts('Changes at least two accounts and keeps the books balanced', ['Is recorded twice in the same account', 'Needs two people to approve it', 'Only affects cash']), why:'Each entry has a debit and a matching credit, so assets always equal liabilities plus equity.'})},
+ {k:'num', l:2, r:'adj', g:() => { const O = pick([8000, 12000, 15000]), S = pick([30000, 40000, 50000]), C = S + pick([-6000, -3000, 3000]);
+   return {q:`Customers owed you ${$(O)} at the start of the month. You made ${$(S)} of sales on credit and collected ${$(C)}. What do customers owe you now?`, o:opts($(O + S - C), [$(O + S), $(S - C), $(O - S + C)], [$(O + C), $(O + S + C)]), why:`${$(O)} + ${$(S)} − ${$(C)} = ${$(O + S - C)} in accounts receivable.`, f:'Closing receivables = opening + credit sales − cash collected'}; }},
+ {k:'num', l:3, r:'adj', g:() => { const P = pick([12000, 15000, 18000]), A = pick([2000, 3000, 4000]);
+   return {q:`You paid ${$(P)} of wages in December. Staff also earned ${$(A)} in the last days of December, paid on 5 January. December’s wage expense?`, o:opts($(P + A), [$(P), $(A), $(P - A)]), why:`The work was done in December, so its cost belongs there: ${$(P)} + ${$(A)} = ${$(P + A)}. The ${$(A)} is an accrued expense.`, f:'Expense = what was used up in the period, paid or not'}; }},
+ {k:'case', l:3, r:'adj', g:() => { const C = pick([9000, 18000, 36000]), L = pick([36, 60]);
+   return {q:`You buy a ${$(C)} machine for cash. It will last ${L} months. What happens to this month’s profit?`, o:opts(`It falls by ${$(C/L)}, one month of depreciation`, [`It falls by ${$(C)}`, 'Nothing changes', `It rises by ${$(C)}`]), why:`The machine is an asset. Its cost is spread over its life: ${$(C)} ÷ ${L} = ${$(C/L)} a month. Cash falls by ${$(C)} now, profit doesn’t.`}; }},
+ {k:'num', l:3, r:'stm', g:() => { const O = pick([5000, 8000, 10000]), P = pick([20000, 30000, 40000]), C = pick([6000, 9000, 12000]);
+   return {q:`Inventory was ${$(O)} at the start of the year. You bought ${$(P)} more, and ${$(C)} is left at the end. Cost of goods sold?`, o:opts($(O + P - C), [$(P), $(O + P), $(P - C)], [$(O + P + C), $(P + C - O)]), why:`${$(O)} + ${$(P)} − ${$(C)} = ${$(O + P - C)} was sold.`, f:'Cost of goods sold = opening stock + purchases − closing stock'}; }},
+ {k:'case', l:2, r:'stm', g:() => ({q:'As a sole trader you take money out of the business for yourself (drawings). What does that do to profit?', o:opts('Nothing: it lowers your equity, not your profit', ['It lowers profit like a wage', 'It raises profit', 'It counts as a business expense']), why:'Drawings are the owner taking out equity. They aren’t a cost of running the business.'})}
+];
+
+/* Managerial Accounting */
+BANK.mgmtacct = [
+ {k:'idea', l:1, r:'cb', g:() => ({q:'A fixed cost…', o:opts('Stays the same in total as activity changes, within a range', ['Stays the same for each unit', 'Rises with every unit you make', 'Is never paid in cash']), why:'Rent is the classic example: the same each month however much you sell.'})},
+ {k:'idea', l:1, r:'cb', g:() => ({q:'As you make more units, a fixed cost per unit…', o:opts('Falls', ['Stays the same', 'Rises', 'Drops to zero']), why:'The same total is spread over more units, so each one carries less of it.'})},
+ {k:'num', l:1, r:'cb', g:() => { const F = pick([6000, 12000]), u = pick([500, 1000, 1500, 2000, 3000]);
+   return {q:`Rent is ${$(F)} a month. This month you make ${n(u)} units. Rent per unit?`, o:opts($(F/u), [$(F/u*2), $(F), $(F/u/2)]), why:`${$(F)} ÷ ${n(u)} = ${$(F/u)} a unit. Make twice as many and it halves.`, f:'Fixed cost per unit = total fixed cost ÷ units'}; }},
+ {k:'num', l:2, r:'cb', g:() => { const B = pick([20, 30, 40]), v = pick([0.1, 0.2, 0.5]), q = pick([100, 200, 400]);
+   return {q:`A phone plan costs ${$(B)} a month plus ${$(v)} per call. You make ${q} calls. Total bill?`, o:opts($(B + v*q), [$(v*q), $(B), $((B + v)*q)], [$(B*2 + v*q), $(B + v*q*2)]), why:`${$(B)} + ${q} × ${$(v)} = ${$(B + v*q)}. A mixed cost has a fixed part and a variable part.`, f:'Mixed cost = fixed part + variable rate × activity'}; }},
+ {k:'num', l:2, r:'cb', g:() => { const v = pick([2, 3, 4, 5]), F = pick([1000, 2000, 3000]), q1 = pick([400, 500]), q2 = q1 + pick([200, 300, 500]), c1 = F + v*q1, c2 = F + v*q2;
+   return {q:`Delivery costs were ${$(c1)} in a month with ${n(q1)} orders and ${$(c2)} in a month with ${n(q2)} orders. Variable cost per order?`, o:opts($(v), [$(c2/q2), $((c2 - c1)/q2), $(c1/q1)]), why:`(${$(c2)} − ${$(c1)}) ÷ (${n(q2)} − ${n(q1)}) = ${$(v)} per order. The rest, ${$(F)}, is fixed.`, f:'High-low: variable rate = change in cost ÷ change in activity'}; }},
+ {k:'idea', l:2, r:'rel', g:() => ({q:'Which cost should you ignore when choosing between options?', o:opts('Money already spent that you can’t get back (a sunk cost)', ['Costs that differ between the options', 'Future costs you could avoid', 'Income you would give up']), why:'A sunk cost is the same whatever you choose next, so it can’t change the decision.'})},
+ {k:'num', l:2, r:'so', g:() => { const v = pick([6, 8, 10]), p = v + pick([2, 3, 4]), full = v + pick([5, 6]), P = full + pick([3, 4]), q = pick([100, 200, 500]);
+   return {q:`You have spare capacity. Your usual price is ${$(P)}; each unit has ${$(v)} of variable cost, or ${$(full)} with fixed overhead included. A customer offers ${$(p)} each for ${q} extra units. Accepting changes profit by…`, o:opts('+' + $((p - v)*q), ['−' + $((full - p)*q), '+' + $(p*q), 'Nothing']), why:`Fixed costs are paid anyway, so only variable costs count: (${$(p)} − ${$(v)}) × ${q} = +${$((p - v)*q)}.`, f:'Extra profit = (offer price − variable cost) × units'}; }},
+ {k:'num', l:3, r:'mob', g:() => { const v = pick([10, 12, 15]), f = pick([6, 8]), s = v + pick([2, 3, 4]), q = pick([1000, 2000]);
+   return {q:`Making a part costs ${$(v)} of variable cost plus ${$(f)} of fixed overhead that stays either way. A supplier sells it for ${$(s)}. For ${n(q)} parts…`, o:opts(`Make it: saves ${$((s - v)*q)}`, [`Buy it: saves ${$((v + f - s)*q)}`, `Buy it: saves ${$(Math.abs(s - v - f)*q)}`, 'It makes no difference'], [`Buy it: saves ${$(s*q)}`, `Make it: saves ${$((s - v + f)*q)}`]), why:`The overhead stays whatever you choose, so compare ${$(v)} with ${$(s)}: making saves ${$(s - v)} a part, ${$((s - v)*q)} in all.`, f:'Compare only the costs that change'}; }},
+ {k:'idea', l:2, r:'rel', g:() => ({q:'Your studio could earn $5,000 from client work in the hours you’ll spend building your own app. That $5,000 is…', o:opts('An opportunity cost', ['A sunk cost', 'A fixed cost', 'Not a cost at all']), why:'An opportunity cost is the value of the best option you give up. It belongs in the decision.'})},
+ {k:'num', l:2, r:'cm', g:() => { const q = pick([500, 800, 1200]), p = pick([20, 25, 30]), v = pick([8, 10, 12]), F = pick([4000, 6000]);
+   return {q:`You sell ${n(q)} units at ${$(p)}. Variable cost is ${$(v)} a unit and fixed costs are ${$(F)}. Total contribution margin?`, o:opts($(q*(p - v)), [$(q*(p - v) - F), $(q*p), $(q*v)], [$(q*(p - v) + F), $(q*(p + v))]), why:`${n(q)} × (${$(p)} − ${$(v)}) = ${$(q*(p - v))}. Subtract the fixed costs and you get profit, a different number.`, f:'Total CM = units × (price − variable cost)'}; }},
+ {k:'idea', l:1, r:'cbs', g:() => ({q:'For a café, which is a direct cost of a latte?', o:opts('The milk in it', ['The shop’s rent', 'The manager’s salary', 'The till system']), why:'A direct cost can be traced to one product. Rent and salaries are shared by everything (indirect, or overhead).'})},
+ {k:'num', l:3, r:'cb', g:() => { const F = pick([3000, 6000]), v = pick([2, 4]), q = pick([500, 1000, 1500]);
+   return {q:`Fixed costs are ${$(F)} a month and each unit costs ${$(v)} to make. At ${n(q)} units, what is the average cost per unit?`, o:opts($((F + v*q)/q), [$(v), $(F/q), $((F + v)/q)], [$((F + v*q)/q + 1), $((F + v*q)/q + 2), $((F + v*q)/q*2)]), why:`(${$(F)} + ${n(q)} × ${$(v)}) ÷ ${n(q)} = ${$((F + v*q)/q)}. It falls as volume grows.`, f:'Average cost = (fixed + variable × units) ÷ units'}; }},
+ {k:'case', l:3, r:'so', g:() => ({q:'You are at full capacity. A big customer offers a low price for an extra order. What else must you count?', o:opts('The profit from regular sales you would have to give up', ['Nothing: fixed costs are already paid', 'Only the materials', 'Last year’s costs']), why:'With no spare capacity, the order pushes out other sales. Their lost contribution is an opportunity cost.'})},
+ {k:'case', l:3, r:'rel', g:() => { const S = pick([40000, 60000]), V = S*pick([0.5, 0.6]), A = (S - V) + pick([5000, 8000]);
+   return {q:`A product brings in ${$(S)} of sales with ${$(V)} of variable costs. It is also charged ${$(A)} of shared overhead that stays if you drop it, so it shows a loss. What should you do?`, o:opts(`Keep it: dropping it loses ${$(S - V)} of contribution`, [`Drop it: it loses ${$(A - (S - V))}`, 'Drop it: any loss is bad', 'It makes no difference']), why:`The ${$(A)} stays either way. The product still adds ${$(S - V)} toward it, so dropping it makes the business worse off.`}; }},
+ {k:'idea', l:2, r:'cb', g:() => ({q:'A cost that stays flat, then jumps when you need another van or another shift, is…', o:opts('A step cost', ['A sunk cost', 'A variable cost', 'An opportunity cost']), why:'It is fixed over a range of activity, then steps up to a new level.'})}
+];
+
+/* Corporate Finance */
+BANK.corpfin = [
+ {k:'idea', l:1, r:'tvm', g:() => ({q:'Why is $100 today worth more than $100 a year from now?', o:opts('You could invest it and earn a return meanwhile', ['Prices never change', 'Banks charge a fee to wait', 'It isn’t; they are equal']), why:'Money now can earn interest. That is the time value of money.'})},
+ {k:'num', l:1, r:'tvm', g:() => { const P = pick([1000, 5000, 10000]), r = pick([4, 5, 8, 10]);
+   return {q:`You invest ${$(P)} at ${r}% a year. What will it be worth in one year?`, o:opts($(P*(1 + r/100)), [$(P*r/100), $(P), $(P*(1 + r/100)**2)]), why:`${$(P)} × ${x(1 + r/100)} = ${$(P*(1 + r/100))}.`, f:'Future value = present value × (1 + rate)'}; }},
+ {k:'num', l:2, r:'tvm', g:() => { const P = pick([1000, 2000, 5000]), r = pick([5, 10]), k = 1 + r/100;
+   return {q:`You invest ${$(P)} at ${r}% a year, compounded yearly. What is it worth after 3 years?`, o:opts($(P*k**3), [$(P*(1 + 3*r/100)), $(P*k**2), $(P*k**4)]), why:`${$(P)} × ${x(k)}³ = ${$(P*k**3)}. Interest earns interest, so it beats ${r}% × 3.`, f:'Future value = present value × (1 + rate)^years'}; }},
+ {k:'num', l:2, r:'tvm', g:() => { const P = pick([1000, 2000, 5000]), r = pick([5, 10]), yrs = pick([1, 2]), F = P*(1 + r/100)**yrs;
+   return {q:`At ${r}% a year, what is ${$(F)} received in ${yrs} year${yrs > 1 ? 's' : ''} worth today?`, o:opts($(P), [$(F), $(F*(1 - r*yrs/100)), $(F/(1 + r/100)**(yrs + 1))], [$(P + 100), $(P - 100)]), why:`${$(F)} ÷ ${x(1 + r/100)}${yrs > 1 ? '²' : ''} = ${$(P)}.`, f:'Present value = future value ÷ (1 + rate)^years'}; }},
+ {k:'idea', l:2, r:'npv', g:() => ({q:'A project has a positive net present value (NPV). That means…', o:opts('It earns more than the return you require', ['It pays back within a year', 'It has no risk', 'Its first-year revenue beats its costs']), why:'After discounting every cash flow at your required return, there is value left over.'})},
+ {k:'num', l:2, r:'npv', g:() => { const I = pick([1000, 2000, 5000]), m = pick([1.1, 1.2, 1.3]), C = I*m*1.1, pv = I*m;
+   return {q:`A project costs ${$(I)} today and pays ${$(C)} in one year. Your required return is 10%. NPV?`, o:opts($(pv - I), [$(C - I), $(C*0.9 - I), $(pv)]), why:`${$(C)} ÷ 1.1 = ${$(pv)} today. ${$(pv)} − ${$(I)} = ${$(pv - I)}.`, f:'NPV = present value of cash in − cost today'}; }},
+ {k:'num', l:3, r:'npv', g:() => { const a = pick([3000, 4000, 5000]), b = pick([3000, 5000, 6000]), I = pick([6000, 8000, 10000]), C1 = a*1.1, C2 = b*1.21, npv = a + b - I;
+   return {q:`A project costs ${$(I)} today, then pays ${$(C1)} after one year and ${$(C2)} after two. Required return 10%. NPV?`, o:opts($(npv), [$(C1 + C2 - I), $(a + b), $((C1 + C2)/1.1 - I)]), why:`${$(C1)} ÷ 1.1 = ${$(a)} and ${$(C2)} ÷ 1.21 = ${$(b)}. ${$(a)} + ${$(b)} − ${$(I)} = ${$(npv)}.${npv < 0 ? ' Negative: reject it.' : ''}`, f:'NPV = C1 ÷ (1 + r) + C2 ÷ (1 + r)² − cost'}; }},
+ {k:'num', l:1, r:'cap', g:() => { const A = pick([4000, 5000, 8000]), y = pick([2, 2.5, 3, 4]), I = A*y;
+   return {q:`A new oven costs ${$(I)} and saves ${$(A)} a year. Payback period?`, o:opts(y + ' years', [(y + 1) + ' years', (y*2) + ' years', r1(y/2) + ' years']), why:`${$(I)} ÷ ${$(A)} = ${y} years to get the money back.`, f:'Payback = cost ÷ yearly cash saved'}; }},
+ {k:'idea', l:2, r:'cap', g:() => ({q:'The main weakness of the payback period is that it…', o:opts('Ignores cash after payback and the time value of money', ['Is hard to calculate', 'Only works for big companies', 'Needs a discount rate']), why:'Two projects with the same payback can be worth very different amounts. NPV catches that.'})},
+ {k:'idea', l:2, r:'irr', g:() => ({q:'A project’s internal rate of return (IRR) is…', o:opts('The discount rate that makes its NPV zero', ['The interest rate on your loan', 'Its profit divided by revenue', 'The inflation rate']), why:'Accept a project when its IRR beats your cost of capital.'})},
+ {k:'num', l:2, r:'irr', g:() => { const I = pick([1000, 2000, 5000]), g = pick([8, 12, 15, 20]), C = I*(1 + g/100);
+   return {q:`You invest ${$(I)} and get ${$(C)} back after one year. IRR?`, o:opts(pc(g), [pc(C/I*100), pc((C - I)/C*100), $(C - I)]), why:`(${$(C)} − ${$(I)}) ÷ ${$(I)} = ${pc(g)} a year.`, f:'One-year IRR = (money back − money in) ÷ money in'}; }},
+ {k:'idea', l:2, r:'npv', g:() => ({q:'For a riskier project, investors expect…', o:opts('A higher return', ['A lower return', 'The same return', 'No return until payback']), why:'More risk needs more reward, so riskier cash flows are discounted at a higher rate.'})},
+ {k:'num', l:3, r:'caps', g:() => { const w = pick([0.6, 0.7, 0.8]), rE = pick([10, 12, 15]), rD = pick([5, 6, 8]), c = w*rE + (1 - w)*rD;
+   return {q:`A company is funded ${pc(w*100)} by owners, who expect ${rE}%, and ${pc((1 - w)*100)} by loans at ${rD}% (ignore tax). Blended cost of capital?`, o:opts(pc(c), [pc((rE + rD)/2), pc(rE), pc(rD)], [pc(c + 1), pc(c - 1)]), why:`${pc(w*100)} × ${rE}% + ${pc((1 - w)*100)} × ${rD}% = ${pc(c)}. Weight each source by how much it funds.`, f:'Cost of capital = Σ (share of funding × its cost)'}; }},
+ {k:'case', l:3, r:'irr', g:() => { const nA = pick([20000, 30000]), nB = nA + pick([15000, 25000]), iA = pick([35, 40]), iB = pick([18, 22]);
+   return {q:`You can do only one project. A: NPV ${$(nA)}, IRR ${iA}%. B: NPV ${$(nB)}, IRR ${iB}%. Both beat your cost of capital. Which?`, o:opts('B: it adds the most value', ['A: it has the higher IRR', 'Neither: the IRRs are too different', 'Split the money between them']), why:'NPV is the value added in dollars. A high IRR on a small project can still add less.'}; }},
+ {k:'case', l:3, r:'tvm', g:() => { const X = pick([10000, 12000]), Y = pick([11500, 12500, 13000, 15000]), pv = Y/1.21, later = pv > X;
+   return {q:`Take ${$(X)} now or ${$(Y)} in two years? You could earn 10% a year elsewhere.`, o:opts(later ? `The later ${$(Y)}: it is worth ${$(Math.round(pv))} today` : `${$(X)} now: the later payment is worth only ${$(Math.round(pv))} today`, [later ? `${$(X)} now: money today is always better` : `The later ${$(Y)}: it is the bigger number`, 'They are worth the same', 'Can’t tell without knowing inflation']), why:`${$(Y)} ÷ 1.1² = ${$(Math.round(pv))} in today’s money, ${later ? 'more' : 'less'} than ${$(X)}.`, f:'Compare in today’s money: divide by (1 + rate)^years'}; }}
+];
+
+/* SaaS Metrics */
+BANK.saas = [
+ {k:'idea', l:1, r:'sdef', g:() => ({q:'In SaaS, MRR stands for…', o:opts('Monthly recurring revenue', ['Monthly revenue rate', 'Marketing return ratio', 'Minimum required revenue']), why:'The subscription revenue you can count on each month, without one-off fees.'})},
+ {k:'num', l:1, r:'sdef', g:() => { const c = pick([120, 200, 350]), p = pick([20, 30, 50]), S = pick([1000, 2500]);
+   return {q:`${c} customers each pay ${$(p)} a month. This month you also charged ${$(S)} in one-time setup fees. MRR?`, o:opts($(c*p), [$(c*p + S), $(c*p*12), $(S)]), why:`${c} × ${$(p)} = ${$(c*p)}. One-time fees don’t recur, so they stay out.`, f:'MRR = customers × monthly price'}; }},
+ {k:'num', l:1, r:'sdef', g:() => { const M = pick([8000, 15000, 25000]);
+   return {q:`Your MRR is ${$(M)}. What is your annual recurring revenue (ARR)?`, o:opts($(M*12), [$(M), $(M*4), $(M*52)]), why:`${$(M)} × 12 months = ${$(M*12)}.`, f:'ARR = MRR × 12'}; }},
+ {k:'num', l:2, r:'churn', g:() => { const S = pick([200, 400, 500]), L = S*pick([0.02, 0.03, 0.05]), N = pick([30, 50]);
+   return {q:`You started the month with ${S} customers, lost ${L} and won ${N} new ones. Customer churn rate this month?`, o:opts(pc(L/S*100), [pc(L/(S + N)*100), pc(N/S*100), pc(L/(S - L)*100)], [pc(L/S*100 + 1), pc((L/S*100)*12)]), why:`${L} lost ÷ ${S} at the start = ${pc(L/S*100)}. New customers don’t reduce churn; they hide it.`, f:'Churn = customers lost ÷ customers at the start'}; }},
+ {k:'num', l:2, r:'sdef', g:() => { const nw = pick([3000, 4000, 5000]), ex = pick([800, 1200, 1500]), ch = pick([1000, 1800, 2500]);
+   return {q:`This month: new MRR ${$(nw)}, expansion MRR from upgrades ${$(ex)}, churned MRR ${$(ch)}. Net new MRR?`, o:opts($(nw + ex - ch), [$(nw - ch), $(nw + ex), $(nw + ex + ch)]), why:`${$(nw)} + ${$(ex)} − ${$(ch)} = ${$(nw + ex - ch)}.`, f:'Net new MRR = new + expansion − churned'}; }},
+ {k:'idea', l:2, r:'churn', g:() => ({q:'Net revenue churn is negative when…', o:opts('Upgrades from existing customers outweigh revenue lost to cancellations', ['No customers cancel', 'You lose more revenue than you gain', 'Prices fall']), why:'Your existing customers grow in value even before you add new ones. It’s the best kind of churn.'})},
+ {k:'num', l:2, r:'sdef', g:() => { const M = pick([10000, 20000, 40000]), E = M*pick([0.1, 0.15, 0.2]), C = M*pick([0.05, 0.08]);
+   return {q:`A year ago a group of customers paid ${$(M)} a month. Since then they upgraded by ${$(E)} and cancelled or downgraded ${$(C)}. Net revenue retention?`, o:opts(pc((M + E - C)/M*100), [pc((M - C)/M*100), pc((M + E)/M*100), pc(E/M*100)]), why:`(${$(M)} + ${$(E)} − ${$(C)}) ÷ ${$(M)} = ${pc((M + E - C)/M*100)}. Above 100% means the group grew.`, f:'NRR = (start + expansion − churn) ÷ start'}; }},
+ {k:'num', l:2, r:'sltv', g:() => { const c = pick([2, 2.5, 4, 5]);
+   return {q:`${c}% of customers cancel each month. About how long does the average customer stay?`, o:opts(r1(100/c) + ' months', [r1(c*12) + ' months', r1(1200/c) + ' months', r1(100 - c) + ' months']), why:`1 ÷ ${c}% = ${r1(100/c)} months on average.`, f:'Average lifetime = 1 ÷ monthly churn'}; }},
+ {k:'num', l:2, r:'saas', g:() => { const N = pick([20, 25, 40]), cac = pick([300, 400, 500]), S = N*cac, ex = pick([200, 300]);
+   return {q:`Last month you spent ${$(S)} on sales and marketing and won ${N} new customers. You already had ${ex}. Customer acquisition cost (CAC)?`, o:opts($(cac), [$(S/(N + ex)), $(S), $(cac*12)]), why:`${$(S)} ÷ ${N} new customers = ${$(cac)}. Existing customers weren’t won with that money.`, f:'CAC = sales and marketing spend ÷ new customers'}; }},
+ {k:'num', l:2, r:'sdef', g:() => { const c = pick([200, 300, 500]), p = pick([50, 60]), up = pick([80, 100]), k = c/10;
+   return {q:`${c} customers pay ${$(p)} a month. 10% of them upgrade to the ${$(up)} plan. Expansion MRR?`, o:opts($(k*(up - p)), [$(k*up), $(c*(up - p)), $(c*p*0.1)], [$(k*(up + p)), $(c*up*0.1 + c*p)]), why:`${k} customers × (${$(up)} − ${$(p)}) = ${$(k*(up - p))} more each month.`, f:'Expansion MRR = upgrades × price increase'}; }},
+ {k:'idea', l:2, r:'trough', g:() => ({q:'Why can a fast-growing SaaS company burn cash even when each customer is profitable?', o:opts('It pays to win customers up front but earns that back month by month', ['Software is expensive to copy', 'Customers pay a year late', 'Profitable customers don’t produce cash']), why:'The faster you grow, the more acquisition cost you pay before the monthly payments catch up.'})},
+ {k:'case', l:3, r:'churn', g:() => { const c = pick([2, 4, 5]), a = pick([20, 40, 50]), ss = a/(c/100);
+   return {q:`You win ${a} new customers a month and lose ${c}% of your customers each month. Where does your customer count level off?`, o:opts('About ' + n(ss), ['About ' + n(a*12), 'It keeps growing forever', 'About ' + n(a*c)]), why:`It stops growing when monthly losses equal monthly wins: ${c}% × ${n(ss)} = ${a}. To grow past it, cut churn.`, f:'Ceiling = new customers a month ÷ monthly churn'}; }},
+ {k:'idea', l:2, r:'churn', g:() => ({q:'Which is an early warning that churn is about to rise?', o:opts('Customers are using the product less', ['Last year’s revenue', 'Your office rent', 'How many staff you have']), why:'People stop using a product before they cancel it. Watch usage to act in time.'})},
+ {k:'num', l:1, r:'sdef', g:() => { const c = pick([150, 250, 400]), a = pick([40, 60, 80]), M = c*a;
+   return {q:`MRR is ${$(M)} from ${c} customers. Average revenue per account (ARPA) per month?`, o:opts($(a), [$(M*12/c), $(M), $(c/M*1000)], [$(a*2), $(a/2)]), why:`${$(M)} ÷ ${c} = ${$(a)} a month.`, f:'ARPA = MRR ÷ customers'}; }},
+ {k:'case', l:3, r:'saas', g:() => ({q:'It takes 30 months to earn back what you spend to win a customer. Investors suggest about 12 or less. Best first move?', o:opts('Raise prices or cut what you spend to win each customer', ['Spend more on ads to grow faster', 'Ignore it: payback doesn’t matter', 'Lower prices to win more customers']), why:'Payback = CAC ÷ monthly margin per customer. Lower the top or raise the bottom.'})}
 ];
 
 window.QUIZ = {BANK, READ, KIND:{idea:'Idea', num:'Numbers', case:'Situation'}, LEVEL:['', 'Basic', 'Core', 'Harder']};
