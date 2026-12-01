@@ -1096,7 +1096,7 @@ $('#errand').addEventListener('click', e => {
    brand per bay, so comparing means walking), pay at a till, carry it back. */
 const MKT_NAME = 'Green Basket';
 let stock = null, marketSlot = null, iKind = 'biz', pushing = false, trolleyObj = null, browseTrip = null;
-let shelfN = 0, shelfQty = 0, tillLane = 1, payTrade = false;
+let shelfN = 0, shelfQty = 0, tillLane = 1, payTrade = false, bayHi = null, bayTags = [];
 const marketModel = () => pickModel(['interior:supermarket'], 0);
 const AISLE_NAME = a => a <= 4 ? 'Aisle ' + a + ' · ' + SHOP_AISLES[a - 1] : SHOP_AISLES[a - 1];
 function makeMarket(){
@@ -1124,12 +1124,12 @@ function enterMarket(){
     const onErrand = errand && errand.kind === 'shop' && (errand.step === 'go' || errand.step === 'shop');
     if (onErrand){ errand.step = 'shop'; errand.cart = errand.cart || {}; errand.seen = errand.seen || {}; clearBeacon(); }
     else if (SHOP_KEY[g.biz]) stock = {trip:shopTrip(g, null), cart:{}, seen:{}};
-    iKind = 'market'; buildInterior(m); fillMarket(); inside = true; nearTarget = null; iScene.add(player);
+    iKind = 'market'; document.body.classList.add('in-market'); buildInterior(m); fillMarket(); inside = true; nearTarget = null; iScene.add(player);
     const dr = iRoom.userData.door; player.position.set(dr.x, 0, dr.z - 1.4); player.rotation.y = Math.PI;
     camPos.set(player.position.x*0.4, 12, iBounds.maxZ + 10); camLook = null;
     if (sess()) holdTrolley(true);
     renderErrand();
-    toast(onErrand ? 'Find everything on your list' : stock ? 'Stock up if you like. Spare stock lasts 2 months.' : 'Nothing to stock up on today. Have a look around.');
+    toast(onErrand ? 'Yellow tags mark your list. Tap a shelf.' : stock ? 'Stock up if you like. Spare stock lasts 2 months.' : 'Nothing to stock up on today. Have a look around.');
   });
 }
 /* Products on every bay, the cashiers and a few shoppers; a target for each bay and till. */
@@ -1141,7 +1141,7 @@ function fillMarket(){
     const pr = trip.bays[e.i]; if (!pr) continue;
     const it = trip.items[pr.id], br = it.brands[pr.b];
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(e.q), right = new THREE.Vector3(1, 0, 0).applyQuaternion(e.q);
-    inTargets.push({shop:'bay', n:e.i, name:it.name, verb:br.soldOut ? it.name + ': sold out' : it.name + ' · ' + br.n, door:{x:e.p.x + fwd.x*0.8, z:e.p.z + fwd.z*0.8}, r:0.8});
+    inTargets.push({shop:'bay', n:e.i, id:pr.id, name:it.name, verb:br.soldOut ? it.name + ': sold out' : it.name + ' · ' + br.n, door:{x:e.p.x + fwd.x*0.8, z:e.p.z + fwd.z*0.8}, r:0.8, p:e.p.clone(), fwd, right});
     if (br.soldOut) continue;
     const pm = pickModel(['product:' + it.model], 0); if (!pm) continue;
     const w = Math.max(0.12, pm.box.max.x - pm.box.min.x) + 0.05, k = Math.max(1, Math.min(6, Math.floor(1.1/w)));
@@ -1154,8 +1154,59 @@ function fillMarket(){
     dressPerson(grp); if (!grp.children.length) return; grp.position.copy(e.p); grp.quaternion.copy(e.q); grp.userData.t = v; iDyn.add(grp); iPeople.push(grp); };
   (M.staff || []).forEach((e, i) => person(['staff:supermarket', 'townsperson'], e, 40 + i));
   (M.aisle || []).forEach((e, i) => { if (i % 2) person(['townsperson'], {p:e.p.clone().add(new THREE.Vector3(0, 0, 1.2 - i)), q:e.q}, 50 + i); });
+  makeBayMarks();
   const lanes = [(M.checkout || [])[0], (M.checkout || [])[1], (M.selfcheck || [])[0]];
   lanes.forEach((e, i) => { if (e) inTargets.push({shop:'till', lane:i, name:i < 2 ? 'Till ' + (i + 1) : 'Self-checkout', verb:i < 2 ? 'Pay at Till ' + (i + 1) : 'Self-checkout', door:{x:e.p.x, z:e.p.z}, r:1.4}); });
+}
+/* A yellow frame on the shelf you are at, and a bobbing tag over every shelf with something on your list. */
+function makeBayMarks(){
+  const gold = new THREE.MeshBasicMaterial({color:0xFFC21A}), floor = new THREE.MeshBasicMaterial({color:0x3A86FF, transparent:true, opacity:0.5, depthWrite:false});
+  bayHi = new THREE.Group();
+  [[1.16, 0.06, 0, 1.78], [1.16, 0.06, 0, 0.12], [0.06, 1.7, -0.58, 0.95], [0.06, 1.7, 0.58, 0.95]].forEach(([w, h, x, y]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), gold); b.position.set(x, y, 0.02); bayHi.add(b); });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.9), floor); fl.rotation.x = -Math.PI/2; fl.position.set(0, 0.03, 0.55); bayHi.add(fl);
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 4), new THREE.MeshBasicMaterial({color:0x3A86FF})); arrow.rotation.x = Math.PI; arrow.position.set(0, 2.75, 0); arrow.name = 'arrow'; bayHi.add(arrow);
+  bayHi.visible = false; iDyn.add(bayHi);
+  bayTags = [];
+  for (const t of inTargets){ if (t.shop !== 'bay') continue;
+    const tag = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), gold); tag.scale.y = 1.4;
+    tag.position.copy(t.p).addScaledVector(t.fwd, 0.05); tag.position.y = t.p.y + 2.25; tag.userData = {id:t.id, y:tag.position.y, t}; iDyn.add(tag); bayTags.push(tag); }
+  updateBayTags();
+}
+/* Tags only over list items you still need. */
+function updateBayTags(){
+  const S = sess(), trip = S && S.trip, gr = S ? gradeTrip(trip, S.cart) : null;
+  for (const tag of bayTags){ const l = trip && trip.list.find(x => x.id === tag.userData.id); tag.visible = !!l && (gr.units[l.id] || 0) < l.need*0.95; }
+}
+/* Which shelf you are at: the bay you stand in front of and face. Stays put until you are clearly at the next one. */
+function pickBay(p, cur){
+  const fx = Math.sin(player.rotation.y), fz = Math.cos(player.rotation.y);
+  let best = null, bs = 1e9;
+  for (const t of inTargets){ if (t.shop !== 'bay') continue;
+    const dx = p.x - t.p.x, dz = p.z - t.p.z, lx = dx*t.right.x + dz*t.right.z, lz = dx*t.fwd.x + dz*t.fwd.z;
+    if (lz < 0.1 || lz > 2.0) continue;
+    const half = t === cur ? 0.85 : 0.6; if (Math.abs(lx) > half) continue;
+    const away = fx*t.fwd.x + fz*t.fwd.z > 0.3;   // your back is to it
+    const sc = Math.abs(lx) + Math.max(0, lz - 0.9)*0.5 + (away ? 0.9 : 0) - (t === cur ? 0.3 : 0);
+    if (sc < bs){ bs = sc; best = t; } }
+  return best;
+}
+/* Tap a shelf to open it. */
+function tapShelf(cx, cy){
+  const r = canvas.getBoundingClientRect(), rc = new THREE.Raycaster();
+  rc.setFromCamera(new THREE.Vector2((cx - r.left)/r.width*2 - 1, -(cy - r.top)/r.height*2 + 1), camera);
+  const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const hit = rc.intersectObjects([iRoom, iDyn], true).find(h => shown(h.object) && h.object.parent !== bayHi);
+  if (!hit) return false;
+  let best = hit.object.userData.t || null, bd = best ? -1 : 1e9;
+  for (const t of inTargets){ if (t.shop !== 'bay') continue;
+    const dx = hit.point.x - t.p.x, dz = hit.point.z - t.p.z, lx = dx*t.right.x + dz*t.right.z, lz = dx*t.fwd.x + dz*t.fwd.z;
+    if (Math.abs(lx) < 0.6 && lz > -0.9 && lz < 0.7 && hit.point.y < t.p.y + 2.2){
+      const pz = (player.position.x - t.p.x)*t.fwd.x + (player.position.z - t.p.z)*t.fwd.z;   // the side you stand on wins on back-to-back shelves
+      const d = Math.abs(lx) + Math.abs(lz)*0.3 + (pz < 0 ? 1 : 0); if (d < bd){ bd = d; best = t; } } }
+  if (!best) return false;
+  if (Math.hypot(best.door.x - player.position.x, best.door.z - player.position.z) > 6){ toast('Walk closer to that shelf'); return true; }
+  showShelf(best.n); return true;
 }
 /* The trolley you push while shopping, with what you have picked in its basket. */
 function holdTrolley(on){
@@ -1170,6 +1221,7 @@ function holdTrolley(on){
   refreshBasket();
 }
 function refreshBasket(){
+  updateBayTags();
   if (!trolleyObj || !sess()) return;
   const T = trolleyObj.items; T.clear(); let n = 0;
   for (const [k, packs] of Object.entries(sess().cart || {})){ if (!(packs > 0)) continue;
@@ -1521,11 +1573,12 @@ addEventListener('blur', () => keys.clear());
 /* Dynamic camera: drag to turn around the player and tilt; it eases in behind you while you walk. */
 let camYaw = 0, camPitch = 0.72, camManual = -9, camLook = null, camBoost = 1;
 const drag = new Map();
-canvas.addEventListener('pointerdown', e => { if (panel || modalKind) return; drag.set(e.pointerId, {x:e.clientX, y:e.clientY}); try { canvas.setPointerCapture(e.pointerId); } catch(_){} });
+canvas.addEventListener('pointerdown', e => { if (panel || modalKind) return; drag.set(e.pointerId, {x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, t:performance.now()}); try { canvas.setPointerCapture(e.pointerId); } catch(_){} });
 canvas.addEventListener('pointermove', e => { const d = drag.get(e.pointerId); if (!d || drag.size > 1 || inside) return;
   camYaw -= (e.clientX - d.x)*0.006; camPitch = clamp(camPitch + (e.clientY - d.y)*0.004, 0.32, 1.25); d.x = e.clientX; d.y = e.clientY; camManual = T; });
 const endDrag = e => drag.delete(e.pointerId);
-canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerup', e => { const d = drag.get(e.pointerId); endDrag(e);
+  if (d && drag.size === 0 && inside && iKind === 'market' && !panel && !modalKind && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 10 && performance.now() - d.t < 500) tapShelf(e.clientX, e.clientY); }); canvas.addEventListener('pointercancel', endDrag);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => { zoom = clamp(zoom + Math.sign(e.deltaY)*0.08, 0.55, 1.6); e.preventDefault(); }, {passive:false});
 const joyEl = $('#joy'), knob = $('#knob'); let joyId = null;
@@ -1581,7 +1634,10 @@ function frame(now){
   // camera
   const p = player.position;
   if (inside){ const cz = (iBounds.minZ + iBounds.maxZ)/2, span = Math.max(iBounds.maxX - iBounds.minX, (iBounds.maxZ - iBounds.minZ)*1.4)*(iKind === 'market' ? 0.72 : 1);
-    camPos.lerp(new THREE.Vector3(p.x*0.35, span*0.62*zoom + 2, iBounds.maxZ + span*0.5*zoom + 2), 1 - Math.pow(0.001, dt)); camera.position.copy(camPos); camera.lookAt(p.x*0.35, 0.6, cz + (p.z - cz)*0.3); }
+    const kx = iKind === 'market' ? 0.8 : 0.35;   // in the supermarket the camera follows you along the aisles
+    if (iKind === 'market' && camera.aspect < 0.9){   // tall phone screen: a close follow camera, you a little below the middle
+      const h = 9*zoom; camPos.lerp(new THREE.Vector3(p.x, h + 2, p.z + h*0.75 + 1), 1 - Math.pow(0.001, dt)); camera.position.copy(camPos); camera.lookAt(p.x, 0.6, p.z - 2.2); }
+    else { camPos.lerp(new THREE.Vector3(p.x*kx, span*0.62*zoom + 2, iBounds.maxZ + span*0.5*zoom + 2), 1 - Math.pow(0.001, dt)); camera.position.copy(camPos); camera.lookAt(p.x*kx, 0.6, cz + (p.z - cz)*0.3); } }
   else {
     const near = nearTarget && !nearTarget.exit; camBoost += ((near ? 0.82 : 1) - camBoost)*(1 - Math.exp(-dt*2));
     if (near && T - camManual > 2.5){ const sl = bldgs.find(s => s.door === nearTarget.door);   // swing round to face the building's front
@@ -1594,7 +1650,12 @@ function frame(now){
     camera.position.copy(camPos); camera.lookAt(camLook); }
   // nearest building
   let best = null, bd = 1e9;
-  for (const t of (inside ? inTargets : targets)){ if (!inside && (t.rival && !(rivalSlot && rivalSlot.group.visible)) || (t.loc2 && !(loc2Slot && loc2Slot.group.visible))) continue; const d = Math.hypot(t.door.x - p.x, t.door.z - p.z); if (d < t.r && d < bd){ best = t; bd = d; } }
+  for (const t of (inside ? inTargets : targets)){ if (t.shop === 'bay') continue; if (!inside && (t.rival && !(rivalSlot && rivalSlot.group.visible)) || (t.loc2 && !(loc2Slot && loc2Slot.group.visible))) continue; const d = Math.hypot(t.door.x - p.x, t.door.z - p.z); if (d < t.r && d < bd){ best = t; bd = d; } }
+  if (inside && iKind === 'market' && !best) best = pickBay(p, nearTarget && nearTarget.shop === 'bay' ? nearTarget : null);
+  if (bayHi){ const on = inside && iKind === 'market' && best && best.shop === 'bay'; bayHi.visible = !!on;
+    if (on){ bayHi.position.copy(best.p).addScaledVector(best.fwd, 0.32); bayHi.position.y = best.p.y; bayHi.rotation.set(0, Math.atan2(best.fwd.x, best.fwd.z), 0); } }
+  if (bayHi && bayHi.visible){ const ar = bayHi.getObjectByName('arrow'); ar.position.y = 2.75 + Math.sin(T*5)*0.1; ar.rotation.y += dt*3; }
+  bayTags.forEach(tg => { if (tg.visible){ tg.position.y = tg.userData.y + Math.sin(T*3)*0.08; tg.rotation.y += dt*2; } });
   if (best !== nearTarget){ nearTarget = best; const pr = $('#prompt'); pr.hidden = !best || busy; if (best) $('#bAct').textContent = best.verb || (best.rival ? 'Look at ' + best.name : 'Enter ' + best.name); }
   else $('#prompt').hidden = !best || busy;
   // speech bubble near your business
@@ -1868,7 +1929,7 @@ function enterInterior(){
 }
 function leaveInterior(){
   inside = false; nearTarget = null; scene.add(player);
-  const mk = iKind === 'market' && marketSlot; iKind = 'biz'; holdTrolley(false); if (stock){ stock = null; renderErrand(); }
+  const mk = iKind === 'market' && marketSlot; iKind = 'biz'; document.body.classList.remove('in-market'); holdTrolley(false); bayHi = null; bayTags = []; if (stock){ stock = null; renderErrand(); }
   if (mk){ const d = marketSlot.door; player.position.set(d.x - 0.8, 0, d.z); player.rotation.y = -Math.PI/2; camYaw = -Math.PI/2; camLook = null; camPos.set(d.x - 16, 14, d.z); return; }
   const d = bizSlot ? bizSlot.door : {x:0, z:6}; player.position.set(d.x, 0, d.z + 0.8); player.rotation.y = 0; camYaw = 0; camLook = null; camPos.set(d.x, 14, d.z + 16);
 }
@@ -2407,6 +2468,6 @@ if (!webgl){
   if (!DB.game || (!isTy(DB.game) && DB.game.status !== 'playing')) showStart();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
-window.__town = {city:() => ({npcs, sitters, DOORS, weatherKind, lampGlows, skyline, setDay:v => { dayT = v; }, setWeather}), cam:() => ({yaw:camYaw, pitch:camPitch, pos:camera.position.clone()}), DB:() => DB, runMonth, doRun, hideModal, sam:() => sam, stock:() => stock, sendSam, market:() => ({marketSlot, iKind, pushing, trip:mktTrip()}), enterMarket, showShelf, showCheckout, errand:() => errand, startErrand, finishErrand, errandAct, shopSlot, fixHazard, showStart, showNewCo, useSlot, showRescue, showYear, showMilestone, doUpgrade, live:() => live, setSpeed, skipLive, answerMoment, showMoment, chooseEvent:answerEvent, startGame, openPanel, closePanel, openLesson, openStation, showEvent, showResult, showSetup, player:() => player, targets, MODELS, tryModelFile, slots:() => ({bldgs, bizSlot, people, trees, props}),
+window.__town = {tapShelf, inTargets:() => inTargets, nearTarget:() => nearTarget, bayTags:() => bayTags, camera:() => camera, city:() => ({npcs, sitters, DOORS, weatherKind, lampGlows, skyline, setDay:v => { dayT = v; }, setWeather}), cam:() => ({yaw:camYaw, pitch:camPitch, pos:camera.position.clone()}), DB:() => DB, runMonth, doRun, hideModal, sam:() => sam, stock:() => stock, sendSam, market:() => ({marketSlot, iKind, pushing, trip:mktTrip()}), enterMarket, showShelf, showCheckout, errand:() => errand, startErrand, finishErrand, errandAct, shopSlot, fixHazard, showStart, showNewCo, useSlot, showRescue, showYear, showMilestone, doUpgrade, live:() => live, setSpeed, skipLive, answerMoment, showMoment, chooseEvent:answerEvent, startGame, openPanel, closePanel, openLesson, openStation, showEvent, showResult, showSetup, player:() => player, targets, MODELS, tryModelFile, slots:() => ({bldgs, bizSlot, people, trees, props}),
   interior:() => ({inside, iRoom, iPeople, iDyn, inTargets, iBounds, iObstacles}), enterInterior, exitInterior, streetPlaced, interact, near:() => nearTarget, traffic:() => ({cars, occupied, busDwell}), stepCity:(n, dt) => { for (let i = 0; i < n; i++){ T += dt; updateWalkers(dt); updateTraffic(dt); updateCompanions(dt); } }, view:(x, z, yaw, pitch, zm) => { player.position.set(x, 0, z); camYaw = yaw; camPitch = pitch; zoom = zm; camManual = T + 1e6; }, city4:() => ({parkOn, parkGroup, billboard, construction, foodTruck, skyModels, companions})};
 })();
