@@ -12,6 +12,7 @@ A map of 28 business subjects in 9 areas, arranged by what to learn first. Every
 **Areas:** Economics · Accounting · Finance · Financial planning · Marketing & sales · Strategy & operations · People & law · Entrepreneurship · Software business
 
 - Select a subject to see its main free course, an always-available backup, other free options, why it matters, and its "Apply it" task.
+- **Quizzes** (Financial planning so far; other areas to follow): 8 questions drawn from 15, pass with 7 and the subject is **Mastered** (a gold ring and star). You can also "test out" of a subject you haven't started. Number questions get new numbers each try, and every answer has a one-line reason, the formula and a "Read more" link to a free chapter. Mastered subjects come back for 3-question reviews after 1 day, 3 days, 1 week and 1 month; skip them and the subject fades on the map until you review it. Questions are written fresh, not copied from any book. "Looks wrong" flags a question to fix.
 - Mark subjects as **In progress** or **Done**. A subject becomes ready to start once everything it needs is done.
 - **Path to launching a software business** highlights the subjects that lead to launching and fundraising.
 
@@ -116,7 +117,7 @@ Progress for both pages is saved in your own browser only (`localStorage`): the 
 
 ## Files
 
-- `index.html`: Business Skill Tree, one file with no build step
+- `index.html`: Business Skill Tree, no build step; its quiz questions are in `quizzes.js`
 - `world/index.html`: Start a Business, one built file (loads Three.js from cdnjs and its glTF loader from jsDelivr)
 - `world/engine/`, `world/src/`: the game's source (see "How the game is built")
 - `tools/build_world.py`, `tools/golden_test.js`, `tools/tycoon_test.js`: build the game page; test the Story and Tycoon rules

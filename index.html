@@ -15,6 +15,7 @@
   --paper:#F2EDE3; --sheet:#FBF8F2; --wash:#EAE3D6; --ink:#23201A; --muted:#6B6355; --rule:#D6CCBA; --edge:#B3A893; --focus:#23201A;
   --accent:#2F5D3A; --accent-wash:#E2E8DA; --good:#3E6B34; --danger:#9B3A2A; --on-lane:#FBF8F2;
   --econ:#4A6274; --acct:#6A4A62; --fin:#4D6B2F; --plan:#2E6A63; --mkt:#A6532E; --strat:#87661C; --people:#93424F; --entre:#6A4B32; --soft:#3A3A33;
+  --gold:#A87A16;
   --f-display:"Newsreader", "Iowan Old Style", Georgia, serif;
   --f-body:"Work Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -23,12 +24,12 @@
   --paper:#1A1712; --sheet:#221E18; --wash:#2B261E; --ink:#EDE6D8; --muted:#A89F8E; --rule:#3A342B; --edge:#5A5244; --focus:#EDE6D8;
   --accent:#9CC59F; --accent-wash:#26301F; --good:#A8C487; --danger:#E38C78; --on-lane:#1A1712;
   --econ:#9DB4C6; --acct:#C6A2BC; --fin:#A8C487; --plan:#86C2B8; --mkt:#E39A72; --strat:#D9B866; --people:#E0959F; --entre:#C9A57F; --soft:#D8D2C2;
-  color-scheme:dark } }
+  --gold:#E2B85A; color-scheme:dark } }
 :root[data-theme="dark"]{
   --paper:#1A1712; --sheet:#221E18; --wash:#2B261E; --ink:#EDE6D8; --muted:#A89F8E; --rule:#3A342B; --edge:#5A5244; --focus:#EDE6D8;
   --accent:#9CC59F; --accent-wash:#26301F; --good:#A8C487; --danger:#E38C78; --on-lane:#1A1712;
   --econ:#9DB4C6; --acct:#C6A2BC; --fin:#A8C487; --plan:#86C2B8; --mkt:#E39A72; --strat:#D9B866; --people:#E0959F; --entre:#C9A57F; --soft:#D8D2C2;
-  color-scheme:dark }
+  --gold:#E2B85A; color-scheme:dark }
 
 *{box-sizing:border-box}
 body{background:var(--paper);color:var(--ink);font:400 15px/1.6 var(--f-body)}
@@ -97,6 +98,14 @@ svg.edges path.off{opacity:.1}
 .node.done .st::before{content:"\2713"}
 .node.locked{border-color:color-mix(in srgb, var(--c) 30%, var(--rule));color:var(--muted)}
 .node.sel{outline:2px solid var(--focus);outline-offset:3px}
+/* Quizzes: a gold ring and star once mastered; a red mark when a review is due; skipped reviews fade the node */
+.node .mk{display:none;position:absolute;right:6px;bottom:6px;width:17px;height:17px;border-radius:50%;background:var(--gold);color:#23201A;font:600 11px/17px var(--f-body);text-align:center}
+.node.mastered{box-shadow:0 0 0 2.5px var(--gold)}
+.node.mastered .mk{display:block}
+.node.due .mk{background:var(--danger);color:#FBF8F2}
+.node.fade1{filter:saturate(.7);opacity:.85}
+.node.fade2{filter:saturate(.4);opacity:.68}
+.node.fade3{filter:saturate(.12);opacity:.5}
 .node.dim{opacity:.22}
 .hint{font-size:13px;color:var(--muted);max-width:90ch}
 
@@ -140,6 +149,53 @@ svg.edges path.off{opacity:.1}
 .progress div:nth-child(even){padding-left:12px}
 .progress b{display:block;font:500 32px/1.05 var(--f-display);font-variant-numeric:oldstyle-nums proportional-nums}
 .progress span{font-size:12.5px;color:var(--muted)}
+.sw.mastered{box-shadow:0 0 0 2.5px var(--gold);background:var(--plan)}
+.sw.fade{background:var(--plan);filter:saturate(.12);opacity:.5}
+.qz{border:1px solid var(--rule);border-left:3px solid var(--gold);border-radius:2px;padding:14px 15px;display:flex;flex-direction:column;gap:10px}
+.qz.due{border-left-color:var(--danger)}
+.qz p{font-size:14.5px}
+.qz .qline{font:500 17px/1.3 var(--f-display)}
+.qbtns{display:flex;flex-wrap:wrap;gap:8px}
+.btn.solid{background:var(--ink);color:var(--paper)}
+.btn.solid:hover{background:var(--ink);opacity:.88}
+.btn.due{border-color:var(--danger);color:var(--danger)}
+body.qopen{overflow:hidden}
+.qwin{position:fixed;inset:0;z-index:20;background:color-mix(in srgb, var(--ink) 45%, transparent);display:flex;align-items:center;justify-content:center;padding:16px}
+.qbox{background:var(--sheet);border:1px solid var(--edge);border-top:6px solid var(--c, var(--plan));width:min(640px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:15px}
+@media (max-width:600px){.qwin{padding:0;align-items:stretch}.qbox{width:100%;max-height:none;border:0;border-top:6px solid var(--c, var(--plan))}}
+.qhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.qhead h2{font-size:22px}
+.qhead small{display:block;font:500 11px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c)}
+.qx{background:none;border:1px solid var(--rule);width:42px;height:42px;font-size:20px;line-height:1;color:var(--ink);cursor:pointer;flex:none}
+.qmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.qdots{display:flex;gap:6px;flex-wrap:wrap}
+.qdots i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--edge)}
+.qdots i.on{border-color:var(--c)}
+.qdots i.ok{background:var(--good);border-color:var(--good)}
+.qdots i.no{background:var(--danger);border-color:var(--danger)}
+.qkind{font-size:12.5px;font-weight:600;color:var(--c);border:1px solid currentColor;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.qq{font:500 clamp(20px,2.6vw,24px)/1.3 var(--f-display)}
+.qopts{display:grid;gap:9px}
+.qopt{font:500 15.5px/1.35 var(--f-body);color:var(--ink);text-align:left;background:var(--paper);border:1.5px solid var(--edge);border-radius:2px;padding:12px 13px;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:50px}
+.qopt:hover:not(:disabled){border-color:var(--ink);background:var(--wash)}
+.qopt b{font:500 13px var(--f-mono);width:25px;height:25px;border:1.5px solid currentColor;display:grid;place-items:center;flex:none}
+.qopt:disabled{cursor:default;opacity:1}
+.qopt.right{border-color:var(--good);background:color-mix(in srgb, var(--good) 14%, var(--paper))}
+.qopt.wrong{border-color:var(--danger);background:color-mix(in srgb, var(--danger) 12%, var(--paper))}
+.qfb{border-left:4px solid var(--good);background:color-mix(in srgb, var(--good) 10%, var(--paper));padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+.qfb.no{border-left-color:var(--danger);background:color-mix(in srgb, var(--danger) 9%, var(--paper))}
+.qfb strong{font:600 17px var(--f-display)}
+.qf{font:400 13.5px/1.45 var(--f-mono);overflow-wrap:anywhere}
+.qlinks{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13.5px}
+.qflag{background:none;border:0;padding:6px 0;color:var(--muted);font:400 13.5px var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.qflag.on{color:var(--danger)}
+.qfoot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:auto}
+.qscore{font:500 clamp(54px,9vw,76px)/1 var(--f-display);letter-spacing:-.03em}
+.qmiss{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--rule);padding-top:12px;font-size:14.5px}
+.qres{display:flex;flex-direction:column;border-top:1px solid var(--ink)}
+.qres div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:14.5px}
+.qres b{font:600 16px var(--f-display)}
+.flags{font-size:13px;color:var(--muted)}
 .linkbtn{background:none;border:0;padding:6px 0;color:var(--accent);font:500 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
 
 section.list{display:flex;flex-direction:column;gap:16px}
@@ -175,6 +231,7 @@ td button.subj:hover{color:var(--accent);text-decoration:underline;text-underlin
       <div class="section-head"><h2>The map</h2><span class="kicker">9 areas · 5 tiers · read left to right</span></div>
       <div class="toolbar">
         <button class="btn" id="tPath" aria-pressed="false">Path to launching a software business</button>
+        <button class="btn due" id="tDue" hidden></button>
         <span class="sp"></span>
         <div class="zoom" role="group" aria-label="Zoom">
           <button class="btn" id="zOut" aria-label="Zoom out">−</button>
@@ -185,7 +242,7 @@ td button.subj:hover{color:var(--accent);text-decoration:underline;text-underlin
       <div class="viewport" id="viewport">
         <div class="sizer" id="sizer"><div class="canvas" id="canvas"></div></div>
       </div>
-      <p class="hint">Select a subject to see its course, its "Apply it" task, and what it needs and unlocks. Tiers show the order to learn in, not a schedule. Progress is saved in this browser only.</p>
+      <p class="hint">Select a subject to see its course, its quiz, its "Apply it" task, and what it needs and unlocks. Tiers show the order to learn in, not a schedule. Progress is saved in this browser only.</p>
     </div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
@@ -200,12 +257,15 @@ td button.subj:hover{color:var(--accent);text-decoration:underline;text-underlin
       </table>
     </div>
     <div class="foot">
+      <p class="flags" id="flagList" hidden></p>
       <span>Courses checked in November 2026. Where no newer free course exists (for example negotiation, pricing and leadership), the MIT OpenCourseWare course stays as the main link; its year is shown so you know its age. Coursera courses, including Wharton's, are left out: Coursera has replaced most free audit access with a free first-module preview. Harvard's Negotiation Essentials Online is paid, so it is not included. The Contract Law course teaches US law, so check your own country's rules.</span>
       <div class="confirm" id="resetArea"><button class="btn danger" id="resetBtn">Reset my progress</button></div>
     </div>
   </section>
 </div>
 
+<div class="qwin" id="qwin" hidden><div class="qbox" id="qbox" role="dialog" aria-modal="true" aria-labelledby="qTitle"></div></div>
+<script src="quizzes.js"></script>
 <script>
 (function(){
 if (/github\.io$/.test(location.hostname)) document.getElementById('gameLink').href = 'world/';
@@ -395,8 +455,8 @@ const EDGES = []; N.forEach(n => n.pre.forEach(p => EDGES.push({a:p, b:n.id})));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const KEY = 'biz-skill-tree-v1';
-let S = {prog:{}, apply:{}};
-try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object') S = {prog:v.prog || {}, apply:v.apply || {}}; } catch(e) {}
+let S = {prog:{}, apply:{}, quiz:{}, flags:{}};
+try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object') S = {prog:v.prog || {}, apply:v.apply || {}, quiz:v.quiz || {}, flags:v.flags || {}}; } catch(e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 
 let pathMode = false, sel = null, scale = 1;
@@ -428,7 +488,7 @@ html += `<svg class="edges" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" a
 <marker id="arrOn" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--ink)"/></marker></defs>
 ${EDGES.map((e,i) => `<path id="e${i}" d="${pathD(e)}" marker-end="url(#arr)"/>`).join('')}</svg>`;
 N.forEach(n => {
-  html += `<button class="node" id="n-${n.id}" data-id="${n.id}" style="--c:var(--${n.lane});left:${nx(n)}px;top:${ny(n)}px" title="${esc(n.n)}"><span class="nm">${esc(n.n)}</span><span class="sub">${esc(n.c.by)}</span><span class="st"></span></button>`;
+  html += `<button class="node" id="n-${n.id}" data-id="${n.id}" style="--c:var(--${n.lane});left:${nx(n)}px;top:${ny(n)}px" title="${esc(n.n)}"><span class="nm">${esc(n.n)}</span><span class="sub">${esc(n.c.by)}</span><span class="st"></span><span class="mk" aria-hidden="true">★</span></button>`;
 });
 canvas.innerHTML = html;
 
@@ -450,7 +510,11 @@ function refresh(){
     el.classList.remove('done','doing','ready','locked'); el.classList.add(st);
     el.classList.toggle('sel', sel === n.id);
     el.classList.toggle('dim', !!F && !F.has(n.id));
-    el.setAttribute('aria-label', `${n.n}. ${STATUS_TEXT[st]}.`);
+    const fd = fade(n.id), m = mastered(n.id), du = isDue(n.id);
+    el.classList.toggle('mastered', m); el.classList.toggle('due', du);
+    ['fade1', 'fade2', 'fade3'].forEach((c, i) => el.classList.toggle(c, fd === i + 1));
+    el.querySelector('.mk').textContent = du ? '↻' : '★';
+    el.setAttribute('aria-label', `${n.n}. ${STATUS_TEXT[st]}.${m ? ' Mastered.' : ''}${du ? ' Review due.' : ''}`);
     el.setAttribute('aria-pressed', sel === n.id ? 'true' : 'false');
   });
   EDGES.forEach((e,i) => {
@@ -458,7 +522,7 @@ function refresh(){
     p.classList.toggle('on', on); p.classList.toggle('off', !!F && !on);
     p.setAttribute('marker-end', on ? 'url(#arrOn)' : 'url(#arr)');
   });
-  renderPanel(); renderStats(); renderRows();
+  renderPanel(); renderStats(); renderRows(); renderDue(); renderFlags();
 }
 
 const chip = id => { const n = byId[id]; return `<button class="chip" data-go="${id}" style="--c:var(--${n.lane})"><i></i>${esc(n.n)}</button>`; };
@@ -478,7 +542,10 @@ function renderPanel(){
         <div><b>${c('doing')}</b><span>In progress</span></div>
         <div><b>${c('ready')}</b><span>Ready to start</span></div>
         <div><b>${applied}<span style="font-size:14px;color:var(--muted)"> / ${N.length}</span></b><span>"Apply it" tasks done</span></div>
+        <div><b>${N.filter(n => mastered(n.id)).length}<span style="font-size:14px;color:var(--muted)"> / ${N.length}</span></b><span>Mastered by quiz</span></div>
+        <div><b>${dueList().length}</b><span>Reviews due</span></div>
       </div>
+      ${dueList().length ? `<button class="btn solid" data-review="all">Start reviews (${dueList().length})</button>` : ''}
       <p class="none">Select a subject in the tree, then mark it as in progress or done. A subject becomes ready to start once everything it needs is done.</p>
       <h3>Ready to start</h3>
       ${chipList(ready)}
@@ -488,6 +555,8 @@ function renderPanel(){
         <div><span class="sw doing"></span>In progress</div>
         <div><span class="sw"></span>Ready to start</div>
         <div><span class="sw locked"></span>Needs earlier subjects first</div>
+        <div><span class="sw mastered"></span>Mastered: passed its quiz</div>
+        <div><span class="sw fade"></span>Fading: reviews skipped</div>
         <div><span class="ln"></span>Needed before the next subject</div>
       </div>`;
     return;
@@ -504,6 +573,7 @@ function renderPanel(){
       <button data-set="done" aria-pressed="${cur==='done'}">Done</button>
     </div>
     <p class="none">${STATUS_TEXT[st]}</p>
+    ${quizBlock(n.id, st)}
     <p class="about">${esc(n.about)}</p>
     <h3>Main free course</h3>
     <a class="course" href="${esc(n.c.u)}" target="_blank" rel="noopener">
@@ -527,6 +597,8 @@ panel.addEventListener('click', e => {
   const s = e.target.closest('[data-set]');
   if (s && sel){ const v = s.dataset.set; if (v === 'none') delete S.prog[sel]; else S.prog[sel] = v; save(); refresh(); return; }
   const g = e.target.closest('[data-go]'); if (g){ select(g.dataset.go, true); return; }
+  const qb = e.target.closest('[data-quiz]'); if (qb){ startQuiz(qb.dataset.quiz, qb); return; }
+  const rv = e.target.closest('[data-review]'); if (rv){ startReview(rv.dataset.review === 'all' ? dueList() : [rv.dataset.review], rv); return; }
   if (e.target.id === 'back'){ sel = null; refresh(); }
 });
 panel.addEventListener('change', e => {
@@ -549,7 +621,7 @@ function select(id, scroll){
   }
 }
 canvas.addEventListener('click', e => { const b = e.target.closest('.node'); if (b) select(b.dataset.id, false); else if (sel){ sel = null; refresh(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel){ sel = null; refresh(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel && qwin.hidden){ sel = null; refresh(); } });
 
 document.getElementById('tPath').addEventListener('click', e => {
   pathMode = !pathMode; e.currentTarget.setAttribute('aria-pressed', String(pathMode)); if (pathMode) sel = null; refresh();
@@ -575,7 +647,7 @@ function renderRows(){
     return `<tr style="--c:var(--${n.lane})"><td><span class="area">${esc(LANES[n.r].name)}</span><br><button class="subj" data-go="${n.id}">${esc(n.n)}</button></td>
       <td><a href="${esc(n.c.u)}" target="_blank" rel="noopener">${esc(n.c.n)}</a>${n.b ? `<br><span class="none">Backup: <a href="${esc(n.b.u)}" target="_blank" rel="noopener">${esc(n.b.n)}</a></span>` : ''}</td>
       <td>${esc(n.c.by)}</td><td>${esc(n.c.f)}</td>
-      <td class="stcell">${STATUS_TEXT[st]}${ap}</td></tr>`;
+      <td class="stcell">${STATUS_TEXT[st]}${ap}${isDue(n.id) ? ' · review due' : mastered(n.id) ? ' · ★ mastered' : ''}</td></tr>`;
   }).join('');
 }
 rows.addEventListener('click', e => {
@@ -583,13 +655,120 @@ rows.addEventListener('click', e => {
   viewport.scrollIntoView({block:'center', behavior: reduce() ? 'auto' : 'smooth'}); select(g.dataset.go, true);
 });
 
+/* ---------- Quizzes ----------
+   Pass a subject's quiz (7 of 8) and it is Mastered. Short reviews (3 questions) then come due
+   1 day, 3 days, 1 week and 1 month later, then every 2 and 4 months. Skipped reviews fade the node;
+   a passed review restores it. Mastered never blocks Done: the two are separate. */
+const QZ = window.QUIZ || {BANK:{}, READ:{}, KIND:{}, LEVEL:[]};
+const DAY = 864e5, GAPS = [1, 3, 7, 30, 60, 120], QN = 8, PASS = 7, RN = 3, RPASS = 2;
+const now = () => Date.now() + (window.__treeShift || 0);
+const hasQuiz = id => !!(QZ.BANK[id] && QZ.BANK[id].length);
+const mastered = id => !!(S.quiz[id] && S.quiz[id].m);
+const isDue = id => mastered(id) && now() >= S.quiz[id].due;
+function fade(id){ if (!mastered(id)) return 0; const od = (now() - S.quiz[id].due)/DAY; return od < 3 ? 0 : od < 14 ? 1 : od < 30 ? 2 : 3; }
+const dueList = () => N.filter(n => isDue(n.id)).map(n => n.id);
+const inDays = t => { const d = Math.ceil((t - now())/DAY); return d <= 1 ? 'tomorrow' : 'in ' + d + ' days'; };
+function quizBlock(id, st){
+  if (!hasQuiz(id)) return `<div class="qz"><h3>Quiz</h3><p class="none">Quiz coming soon.</p></div>`;
+  const r = S.quiz[id], due = isDue(id), fd = fade(id), known = st === 'done' || st === 'doing';
+  let line, btns;
+  if (!r) { line = `${QN} questions · pass with ${PASS}`; btns = `<button class="btn solid" data-quiz="${id}">${known ? 'Take the quiz' : 'Test out'}</button>`;
+    if (!known) line += `<br><span class="none">Know it already? Pass to master it.</span>`; }
+  else if (!r.m) { line = `Best: ${r.best} of ${QN} · pass with ${PASS}`; btns = `<button class="btn solid" data-quiz="${id}">Try again</button>`; }
+  else if (due) { line = fd ? 'Fading. Review to restore it.' : 'Review due'; btns = `<button class="btn solid" data-review="${id}">Review now (${RN} questions)</button><button class="btn" data-quiz="${id}">Retake quiz</button>`; }
+  else { line = `★ Mastered · next review ${inDays(r.due)}`; btns = `<button class="btn" data-quiz="${id}">Retake quiz</button>`; }
+  return `<div class="qz${due ? ' due' : ''}"><h3>Quiz</h3><p class="qline">${line}</p><div class="qbtns">${btns}</div></div>`;
+}
+const tDue = document.getElementById('tDue');
+function renderDue(){ const d = dueList().length; tDue.hidden = !d; tDue.textContent = 'Reviews due · ' + d; }
+tDue.addEventListener('click', () => startReview(dueList(), tDue));
+const flagList = document.getElementById('flagList');
+function renderFlags(){
+  const ks = Object.keys(S.flags); flagList.hidden = !ks.length; if (!ks.length) return;
+  flagList.innerHTML = 'Questions you flagged as wrong: ' + ks.map(k => { const [id, q] = k.split(':'); return esc((byId[id] ? byId[id].n : id) + ' Q' + q); }).join(' · ') + ' <button class="qflag" id="flagClear">Clear</button>';
+}
+flagList.addEventListener('click', e => { if (e.target.id === 'flagClear'){ S.flags = {}; save(); renderFlags(); } });
+
+const qwin = document.getElementById('qwin'), qbox = document.getElementById('qbox');
+let Q = null, qOpener = null;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const makeItem = (sid, qi) => Object.assign({sid, qi}, QZ.BANK[sid][qi].g());
+function openQuiz(q, opener){ Q = q; qOpener = opener || null; qwin.hidden = false; document.body.classList.add('qopen'); drawQ(); }
+function closeQuiz(){ Q = null; qwin.hidden = true; document.body.classList.remove('qopen'); refresh(); if (qOpener && document.body.contains(qOpener)) qOpener.focus(); }
+function startQuiz(id, opener){
+  if (!hasQuiz(id)) return; const B = QZ.BANK[id];
+  const ids = shuffle(B.map((_, i) => i)).slice(0, QN).sort((a, b) => B[a].l - B[b].l);
+  openQuiz({mode:'quiz', sids:[id], items:ids.map(i => makeItem(id, i)), at:0, picks:[]}, opener);
+}
+function startReview(ids, opener){
+  ids = ids.filter(hasQuiz); if (!ids.length) return;
+  const items = []; ids.forEach(id => shuffle(QZ.BANK[id].map((_, i) => i)).slice(0, RN).forEach(i => items.push(makeItem(id, i))));
+  openQuiz({mode:'review', sids:ids, items, at:0, picks:[]}, opener);
+}
+const readLink = it => { const r = QZ.READ[QZ.BANK[it.sid][it.qi].r]; return r ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">Read more: ${esc(r.t)} ↗</a>` : ''; };
+const flagKey = it => it.sid + ':' + (it.qi + 1);
+const flagBtn = it => `<button class="qflag${S.flags[flagKey(it)] ? ' on' : ''}" data-flag="${flagKey(it)}">${S.flags[flagKey(it)] ? 'Flagged' : 'Looks wrong'}</button>`;
+function drawQ(){
+  const it = Q.items[Q.at], lane = byId[(it || Q.items[0]).sid].lane, title = Q.mode === 'review' ? (Q.sids.length > 1 ? 'Reviews' : 'Review: ' + byId[Q.sids[0]].n) : byId[Q.sids[0]].n;
+  qbox.style.setProperty('--c', `var(--${lane})`);
+  const head = `<div class="qhead"><div><small>${Q.mode === 'review' ? 'Review · ' + RN + ' a subject' : 'Quiz · pass with ' + PASS + ' of ' + QN}</small><h2 id="qTitle">${esc(title)}</h2></div><button class="qx" id="qClose" aria-label="Close">×</button></div>`;
+  const dots = `<div class="qdots" aria-label="Question ${Math.min(Q.at + 1, Q.items.length)} of ${Q.items.length}">${Q.items.map((_, i) => `<i class="${i < Q.picks.length ? (Q.picks[i] ? 'ok' : 'no') : i === Q.at ? 'on' : ''}"></i>`).join('')}</div>`;
+  if (Q.at >= Q.items.length) return drawResult(head, dots);
+  const B = QZ.BANK[it.sid][it.qi], done = Q.picks.length > Q.at;
+  qbox.innerHTML = `${head}<div class="qmeta">${dots}<span class="qkind">${Q.sids.length > 1 ? esc(byId[it.sid].n) + ' · ' : ''}${QZ.KIND[B.k]} · ${QZ.LEVEL[B.l]}</span></div>
+    <p class="qq">${esc(it.q)}</p>
+    <div class="qopts">${it.o.map((o, i) => `<button class="qopt${done && o.ok ? ' right' : ''}${done && it.chose === i && !o.ok ? ' wrong' : ''}" data-o="${i}" ${done ? 'disabled' : ''}><b>${'ABCD'[i]}</b>${esc(o.t)}</button>`).join('')}</div>
+    ${done ? `<div class="qfb${Q.picks[Q.at] ? '' : ' no'}"><strong>${Q.picks[Q.at] ? 'Right.' : 'Not quite.'}</strong><p>${esc(it.why)}</p>${it.f ? `<p class="qf">${esc(it.f)}</p>` : ''}<div class="qlinks">${readLink(it)}${flagBtn(it)}</div></div>
+      <div class="qfoot"><button class="btn solid" id="qNext">${Q.at === Q.items.length - 1 ? 'See result' : 'Next'}</button></div>` : ''}`;
+  const f = qbox.querySelector(done ? '#qNext' : '.qopt'); if (f) f.focus();
+}
+function drawResult(head, dots){
+  const t = now(); let body;
+  if (Q.mode === 'quiz'){
+    const id = Q.sids[0], got = Q.picks.filter(Boolean).length, pass = got >= PASS, r = S.quiz[id] = S.quiz[id] || {best:0, tries:0, m:0, stage:0, due:0};
+    if (!Q.saved){ Q.saved = true; r.best = Math.max(r.best, got); r.tries++; r.last = t;
+      if (pass && !r.m){ r.m = t; r.stage = 0; r.due = t + GAPS[0]*DAY; }
+      else if (pass){ r.stage = Math.min(r.stage + 1, GAPS.length - 1); r.due = t + GAPS[r.stage]*DAY; }
+      save(); Q.pass = pass; }
+    const notDone = S.prog[id] !== 'done';
+    body = `<div class="qscore">${got} of ${Q.items.length}</div>
+      <p class="qq" style="font-size:19px">${pass ? `Passed. ${esc(byId[id].n)} is Mastered. First review ${inDays(r.due)}.` : `You need ${PASS} of ${QN} to pass. Look at these again:`}</p>
+      ${Q.items.some((_, i) => !Q.picks[i]) ? `<div class="qmiss">${Q.items.map((q, i) => Q.picks[i] ? '' : `<div><b>${esc(q.q)}</b><br>${esc(q.why)} ${readLink(q)}</div>`).join('')}</div>` : ''}
+      <div class="qfoot">${pass && notDone ? `<button class="btn" id="qDone">Mark Done too</button>` : ''}${pass ? '' : `<button class="btn" id="qAgain">Try again</button>`}<button class="btn solid" id="qClose2">Close</button></div>`;
+  } else {
+    const rows = Q.sids.map(id => { const idx = Q.items.map((q, i) => q.sid === id ? i : -1).filter(i => i >= 0), got = idx.filter(i => Q.picks[i]).length, ok = got >= RPASS, r = S.quiz[id];
+      if (!Q.saved && r){ if (ok){ r.stage = Math.min(r.stage + 1, GAPS.length - 1); r.due = t + GAPS[r.stage]*DAY; } else { r.stage = 0; r.due = t + DAY; } r.last = t; }
+      return `<div><b>${esc(byId[id].n)}</b><span>${got} of ${idx.length} · ${ok ? 'next review ' + inDays(r.due) : 'review again tomorrow'}</span></div>`; }).join('');
+    if (!Q.saved){ Q.saved = true; save(); }
+    body = `<p class="qq" style="font-size:19px">Reviews done.</p><div class="qres">${rows}</div><div class="qfoot"><button class="btn solid" id="qClose2">Close</button></div>`;
+  }
+  qbox.innerHTML = `${head}<div class="qmeta">${dots}</div>${body}`;
+  const f = qbox.querySelector('#qClose2'); if (f) f.focus();
+}
+qbox.addEventListener('click', e => {
+  if (!Q) return; const t = e.target;
+  const o = t.closest('[data-o]'); if (o && Q.picks.length === Q.at){ const it = Q.items[Q.at]; it.chose = +o.dataset.o; Q.picks.push(it.o[it.chose].ok); drawQ(); return; }
+  const fl = t.closest('[data-flag]'); if (fl){ const k = fl.dataset.flag; if (S.flags[k]) delete S.flags[k]; else S.flags[k] = new Date(now()).toISOString().slice(0, 10); save(); fl.classList.toggle('on', !!S.flags[k]); fl.textContent = S.flags[k] ? 'Flagged' : 'Looks wrong'; return; }
+  if (t.id === 'qNext'){ Q.at++; drawQ(); return; }
+  if (t.id === 'qClose' || t.id === 'qClose2') return closeQuiz();
+  if (t.id === 'qAgain') return startQuiz(Q.sids[0], qOpener);
+  if (t.id === 'qDone'){ S.prog[Q.sids[0]] = 'done'; save(); t.remove(); }
+});
+qwin.addEventListener('click', e => { if (e.target === qwin) closeQuiz(); });
+document.addEventListener('keydown', e => {
+  if (qwin.hidden || !Q) return;
+  if (e.key === 'Escape'){ e.preventDefault(); closeQuiz(); return; }
+  const k = 'abcd'.indexOf(e.key.toLowerCase()); const b = k >= 0 && qbox.querySelector(`[data-o="${k}"]:not(:disabled)`); if (b && !e.ctrlKey && !e.metaKey && !e.altKey){ e.preventDefault(); b.click(); }
+});
+window.__tree = {S:() => S, Q:() => Q, startQuiz, startReview, refresh, dueList, shift:d => { window.__treeShift = (window.__treeShift || 0) + d*DAY; refresh(); }};
+
 const resetArea = document.getElementById('resetArea');
 function showReset(){ resetArea.innerHTML = '<button class="btn danger" id="resetBtn">Reset my progress</button>'; }
 resetArea.addEventListener('click', e => {
   if (e.target.id === 'resetBtn'){
-    resetArea.innerHTML = '<span>Clear all subject statuses and "Apply it" ticks?</span><button class="btn danger" id="resetYes">Yes, reset</button><button class="btn" id="resetNo">Cancel</button>';
+    resetArea.innerHTML = '<span>Clear all subject statuses, "Apply it" ticks and quiz results?</span><button class="btn danger" id="resetYes">Yes, reset</button><button class="btn" id="resetNo">Cancel</button>';
   } else if (e.target.id === 'resetYes'){
-    S = {prog:{}, apply:{}}; save(); sel = null; showReset(); refresh();
+    S = {prog:{}, apply:{}, quiz:{}, flags:{}}; save(); sel = null; showReset(); refresh();
   } else if (e.target.id === 'resetNo'){ showReset(); }
 });
 
